@@ -178,4 +178,287 @@
         return;
       }
       currentClass = null;
-      document.get
+      document.getElementById('headerTitle').textContent = 'Điểm Danh Lớp Học';
+      document.getElementById('btnBack').classList.add('hidden');
+      showSection('viewClasses');
+      loadClasses();
+    }
+
+    async function loadClasses() {
+      const listEl = document.getElementById('classList');
+      const { data, error } = await db.from('classes').select('*').order('created_at', { ascending: false });
+      if (error) {
+        listEl.innerHTML = `<p class="text-center text-rose-500 py-6 text-sm">Lỗi kết nối dữ liệu: ${error.message}</p>`;
+        return;
+      }
+      if (!data || data.length === 0) {
+        listEl.innerHTML = `<p class="text-center text-slate-400 py-8 text-sm">Chưa có lớp nào. Hãy nhập tên lớp ở ô phía trên!</p>`;
+        return;
+      }
+      listEl.innerHTML = data.map(c => `
+        <div onclick='openClass(${JSON.stringify(c).replace(/'/g, "&#39;")})' class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between active:bg-slate-50 cursor-pointer">
+          <div>
+            <h3 class="font-bold text-slate-800 text-base">${c.name}</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Chạm để quản lý & điểm danh</p>
+          </div>
+          <span class="text-indigo-600 font-bold text-lg">→</span>
+        </div>
+      `).join('');
+    }
+
+    async function addClass() {
+      const input = document.getElementById('inputClassName');
+      const name = input.value.trim();
+      if (!name) return alert('Vui lòng nhập tên lớp học!');
+      const { error } = await db.from('classes').insert([{ name }]);
+      if (error) return alert('Lỗi thêm lớp: ' + error.message);
+      input.value = '';
+      loadClasses();
+    }
+
+    async function openClass(cls) {
+      currentClass = cls;
+      document.getElementById('headerTitle').textContent = cls.name;
+      document.getElementById('btnBack').classList.remove('hidden');
+      showSection('viewStudents');
+      await loadStudents();
+    }
+
+    function toggleBulkModal(show) {
+      document.getElementById('bulkBox').classList.toggle('hidden', !show);
+    }
+
+    async function addBulkStudents() {
+      const text = document.getElementById('bulkNames').value;
+      const names = text.split('\n').map(s => s.trim()).filter(Boolean);
+      if (names.length === 0) return alert('Vui lòng nhập ít nhất 1 tên học sinh!');
+      const rows = names.map(name => ({ class_id: currentClass.id, name }));
+      const { error } = await db.from('students').insert(rows);
+      if (error) return alert('Lỗi thêm học sinh: ' + error.message);
+      document.getElementById('bulkNames').value = '';
+      toggleBulkModal(false);
+      loadStudents();
+    }
+
+    async function loadStudents() {
+      const listEl = document.getElementById('studentList');
+      listEl.innerHTML = `<p class="text-center text-slate-400 py-4 text-sm">Đang tải danh sách học sinh...</p>`;
+      const { data, error } = await db.from('students').select('*').eq('class_id', currentClass.id).order('name');
+      if (error) {
+        listEl.innerHTML = `<p class="text-center text-rose-500 text-sm">${error.message}</p>`;
+        return;
+      }
+      students = data || [];
+      document.getElementById('studentCount').textContent = students.length;
+      if (students.length === 0) {
+        listEl.innerHTML = `<p class="text-center text-slate-400 py-6 text-sm">Lớp chưa có học sinh. Bấm "+ Nhập danh sách tên" ở trên.</p>`;
+        return;
+      }
+      listEl.innerHTML = students.map((st, idx) => {
+        const hasFace = st.face_descriptor && st.face_descriptor.length > 0;
+        return `
+          <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <span class="w-7 h-7 rounded-full bg-indigo-50 text-indigo-600 font-bold text-xs flex items-center justify-center">${idx + 1}</span>
+              <div>
+                <p class="font-semibold text-slate-800 text-sm">${st.name}</p>
+                <span class="text-xs ${hasFace ? 'text-emerald-600 font-medium' : 'text-amber-500'}">
+                  ${hasFace ? '✓ Đã đăng ký khuôn mặt' : '⚠ Chưa có ảnh mẫu'}
+                </span>
+              </div>
+            </div>
+            <button onclick="triggerFaceRegister('${st.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold ${hasFace ? 'bg-slate-100 text-slate-700' : 'bg-indigo-600 text-white'}">
+              ${hasFace ? 'Đổi ảnh' : '📸 Đăng ký'}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function triggerFaceRegister(studentId) {
+      if (!modelsLoaded) return alert('AI đang tải, vui lòng đợi vài giây rồi thử lại!');
+      registeringStudentId = studentId;
+      document.getElementById('faceRegisterInput').click();
+    }
+
+    async function handleFaceRegister(event) {
+      const file = event.target.files[0];
+      if (!file || !registeringStudentId) return;
+      try {
+        const img = await faceapi.bufferToImage(file);
+        const detection = await faceapi.detectSingleFace(img).withFaceLandmarks().withFaceDescriptor();
+        if (!detection) {
+          alert('Không tìm thấy khuôn mặt rõ nét trong ảnh! Vui lòng chụp lại chính diện và đủ sáng.');
+          event.target.value = '';
+          return;
+        }
+        const descriptorArray = Array.from(detection.descriptor);
+        const { error } = await db.from('students').update({ face_descriptor: descriptorArray }).eq('id', registeringStudentId);
+        if (error) throw error;
+        alert('✅ Đã lưu khuôn mặt mẫu thành công!');
+        loadStudents();
+      } catch (err) {
+        alert('Lỗi xử lý ảnh: ' + err.message);
+      } finally {
+        event.target.value = '';
+        registeringStudentId = null;
+      }
+    }
+
+    function openAttendanceMode() {
+      presentSet.clear();
+      document.getElementById('canvasWrapper').classList.add('hidden');
+      document.getElementById('scanStatus').classList.add('hidden');
+      showSection('viewAttendance');
+      renderAttendanceChecklist();
+    }
+
+    function renderAttendanceChecklist() {
+      const listEl = document.getElementById('attendanceChecklist');
+      document.getElementById('presentSummary').textContent = `${presentSet.size}/${students.length} có mặt`;
+      listEl.innerHTML = students.map(st => {
+        const isPresent = presentSet.has(st.id);
+        return `
+          <div onclick="toggleManualAttendance('${st.id}')" class="py-3 flex items-center justify-between cursor-pointer active:bg-slate-50">
+            <span class="font-medium text-sm ${isPresent ? 'text-slate-800' : 'text-slate-400'}">${st.name}</span>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-full ${isPresent ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-600'}">
+              ${isPresent ? '✓ Có mặt' : '✕ Vắng'}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleManualAttendance(studentId) {
+      if (presentSet.has(studentId)) presentSet.delete(studentId);
+      else presentSet.add(studentId);
+      renderAttendanceChecklist();
+    }
+
+    async function processAttendancePhoto(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (!modelsLoaded) return alert('AI chưa tải xong, vui lòng đợi thêm giây lát!');
+
+      const statusEl = document.getElementById('scanStatus');
+      statusEl.classList.remove('hidden');
+      statusEl.textContent = '⏳ AI đang quét và nhận diện khuôn mặt cả lớp...';
+
+      try {
+        const labeledDescriptors = students
+          .filter(st => st.face_descriptor && st.face_descriptor.length > 0)
+          .map(st => new faceapi.LabeledFaceDescriptors(st.id, [new Float32Array(st.face_descriptor)]));
+
+        if (labeledDescriptors.length === 0) {
+          statusEl.textContent = '⚠ Chưa có học sinh nào đăng ký khuôn mặt mẫu!';
+          return;
+        }
+
+        const faceMatcher = new faceapi.FaceMatcher(labeledDescriptors, 0.55);
+        const img = await faceapi.bufferToImage(file);
+        const canvas = document.getElementById('resultCanvas');
+        const displaySize = { width: img.width, height: img.height };
+        faceapi.matchDimensions(canvas, displaySize);
+
+        const detections = await faceapi.detectAllFaces(img).withFaceLandmarks().withFaceDescriptors();
+        const resizedDetections = faceapi.resizeResults(detections, displaySize);
+
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+
+        let matchedCount = 0;
+        resizedDetections.forEach(d => {
+          const match = faceMatcher.findBestMatch(d.descriptor);
+          const box = d.detection.box;
+          let label = 'Người lạ';
+          let color = '#f43f5e';
+
+          if (match.label !== 'unknown') {
+            const student = students.find(s => s.id === match.label);
+            if (student) {
+              presentSet.add(student.id);
+              label = student.name;
+              color = '#10b981';
+              matchedCount++;
+            }
+          }
+
+          ctx.strokeStyle = color;
+          ctx.lineWidth = Math.max(3, Math.round(img.width / 250));
+          ctx.strokeRect(box.x, box.y, box.width, box.height);
+
+          ctx.fillStyle = color;
+          const fontSize = Math.max(16, Math.round(img.width / 45));
+          ctx.font = `bold ${fontSize}px sans-serif`;
+          ctx.fillText(label, box.x, Math.max(fontSize, box.y - 8));
+        });
+
+        document.getElementById('canvasWrapper').classList.remove('hidden');
+        statusEl.textContent = `✅ Tìm thấy ${detections.length} khuôn mặt, khớp ${matchedCount} học sinh trong lớp!`;
+        renderAttendanceChecklist();
+      } catch (err) {
+        statusEl.textContent = '❌ Lỗi quét ảnh: ' + err.message;
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    async function saveAttendance() {
+      if (students.length === 0) return alert('Lớp chưa có học sinh!');
+      const today = new Date().toISOString().split('T')[0];
+      const records = students.map(st => ({
+        class_id: currentClass.id,
+        student_id: st.id,
+        date: today,
+        status: presentSet.has(st.id) ? 'present' : 'absent'
+      }));
+
+      await db.from('attendance').delete().eq('class_id', currentClass.id).eq('date', today);
+      const { error } = await db.from('attendance').insert(records);
+      if (error) return alert('Lỗi lưu điểm danh: ' + error.message);
+      alert(`✅ Đã lưu điểm danh ngày ${today} (${presentSet.size}/${students.length} có mặt)!`);
+      openClass(currentClass);
+    }
+
+    function openHistoryMode() {
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('historyDateInput').value = today;
+      showSection('viewHistory');
+      loadHistory();
+    }
+
+    async function loadHistory() {
+      const dateVal = document.getElementById('historyDateInput').value;
+      const listEl = document.getElementById('historyList');
+      listEl.innerHTML = `<p class="text-center text-slate-400 text-sm py-4">Đang tải dữ liệu...</p>`;
+
+      const { data, error } = await db.from('attendance').select('*').eq('class_id', currentClass.id).eq('date', dateVal);
+      if (error) {
+        listEl.innerHTML = `<p class="text-rose-500 text-sm">${error.message}</p>`;
+        return;
+      }
+      if (!data || data.length === 0) {
+        listEl.innerHTML = `<p class="text-center text-slate-400 text-sm py-4">Không có dữ liệu điểm danh ngày ${dateVal}.</p>`;
+        return;
+      }
+
+      const mapStatus = new Map(data.map(r => [r.student_id, r.status]));
+      listEl.innerHTML = students.map(st => {
+        const status = mapStatus.get(st.id);
+        const isPresent = status === 'present';
+        return `
+          <div class="py-2.5 border-b border-slate-100 last:border-0 flex justify-between items-center">
+            <span class="text-sm font-medium text-slate-800">${st.name}</span>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-full ${isPresent ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-600'}">
+              ${isPresent ? '✓ Có mặt' : '✕ Vắng'}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    initAI();
+    loadClasses();
+  </script>
+</body>
+</html>
