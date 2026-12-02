@@ -101,7 +101,7 @@
           📸 Bắt đầu Điểm danh bằng Ảnh
         </button>
         <button onclick="toggleBulkModal(true)" class="bg-white border border-slate-200 text-slate-700 font-semibold py-2.5 px-3 rounded-xl text-xs active:bg-slate-100">
-          + Nhập danh sách tên
+          + Nhập danh sách HS
         </button>
         <button onclick="openHistoryMode()" class="bg-white border border-slate-200 text-slate-700 font-semibold py-2.5 px-3 rounded-xl text-xs active:bg-slate-100">
           📋 Lịch sử & Xuất Excel
@@ -111,19 +111,59 @@
       <!-- Khung nhập hàng loạt -->
       <div id="bulkBox" class="hidden bg-white p-4 rounded-2xl shadow-sm border border-indigo-100 space-y-3">
         <div class="flex justify-between items-center">
-          <span class="text-sm font-bold text-indigo-700">Nhập danh sách học sinh (mỗi dòng 1 tên)</span>
+          <span class="text-sm font-bold text-indigo-700">Nhập danh sách học sinh</span>
           <button onclick="toggleBulkModal(false)" class="text-slate-400 text-sm">✕</button>
         </div>
-        <textarea id="bulkNames" rows="5" placeholder="Nguyễn Văn An&#10;Trần Thị Bình&#10;Lê Hoàng Cường" class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:outline-none focus:border-indigo-500"></textarea>
+        <p class="text-xs text-slate-500 leading-relaxed">
+          Nhập mỗi dòng 1 học sinh. Có thể chỉ nhập <strong>Tên</strong> hoặc nhập đủ theo mẫu:<br/>
+          <code class="bg-slate-100 px-1.5 py-0.5 rounded text-indigo-700">Tên HS | Ngày sinh | Tên bố/mẹ | SĐT | Ghi chú</code>
+        </p>
+        <textarea id="bulkNames" rows="5" placeholder="Nguyễn Văn An | 12/05/2018 | Nguyễn Văn Hùng | 0912345678 | Học bán trú&#10;Trần Thị Bình | 20/08/2018 | Lê Thị Hoa | 0987654321 |" class="w-full border border-slate-300 rounded-xl p-3 text-xs focus:outline-none focus:border-indigo-500"></textarea>
         <button onclick="addBulkStudents()" class="w-full bg-indigo-600 text-white font-semibold py-2.5 rounded-xl text-sm active:bg-indigo-700">
           Lưu danh sách vào lớp
         </button>
       </div>
 
+      <!-- Hộp thoại Sửa thông tin học sinh -->
+      <div id="editStudentModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-md p-5 space-y-3 shadow-xl">
+          <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+            <h3 class="font-bold text-slate-800 text-base">Thông tin chi tiết học sinh</h3>
+            <button onclick="closeEditStudent()" class="text-slate-400 text-lg font-bold">✕</button>
+          </div>
+          <div class="space-y-2.5 text-sm">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tên học sinh *</label>
+              <input id="editStName" type="text" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Ngày sinh</label>
+              <input id="editStDob" type="text" placeholder="Ví dụ: 15/09/2018" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tên bố / mẹ</label>
+              <input id="editStParent" type="text" placeholder="Ví dụ: Nguyễn Văn A" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Số điện thoại (SĐT)</label>
+              <input id="editStPhone" type="tel" placeholder="Ví dụ: 0912345678" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Ghi chú</label>
+              <input id="editStNote" type="text" placeholder="Ví dụ: Miễn giảm, sức khỏe, đưa đón..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            </div>
+          </div>
+          <div class="flex gap-2 pt-2">
+            <button onclick="closeEditStudent()" class="flex-1 bg-slate-100 text-slate-700 font-semibold py-2.5 rounded-xl text-sm">Hủy</button>
+            <button onclick="saveStudentInfo()" class="flex-1 bg-indigo-600 text-white font-bold py-2.5 rounded-xl text-sm">Lưu thông tin</button>
+          </div>
+        </div>
+      </div>
+
       <div>
         <div class="flex justify-between items-center mb-2">
           <h2 class="text-sm font-semibold text-slate-500 uppercase">Học sinh (<span id="studentCount">0</span>)</h2>
-          <span class="text-xs text-slate-400">Bấm nút ảnh để đăng ký mặt</span>
+          <span class="text-xs text-slate-400">Bấm ✏️ để nhập SĐT, ngày sinh</span>
         </div>
         <div id="studentList" class="space-y-2"></div>
       </div>
@@ -161,16 +201,26 @@
       </div>
     </section>
 
-    <!-- MÀN HÌNH 4: LỊCH SỬ ĐIỂM DANH & XUẤT EXCEL -->
+    <!-- MÀN HÌNH 4: LỊCH SỬ ĐIỂM DANH & XUẤT EXCEL THEO THÁNG -->
     <section id="viewHistory" class="hidden space-y-3">
-      <div class="bg-white p-3.5 rounded-2xl border border-slate-100 space-y-3">
+      <!-- Khối Xuất Excel Cả Tháng -->
+      <div class="bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200 space-y-3">
         <div class="flex items-center justify-between">
-          <span class="text-sm font-semibold text-slate-700">Chọn ngày xem:</span>
-          <input type="date" id="historyDateInput" onchange="loadHistory()" class="border border-slate-300 rounded-xl px-3 py-1.5 text-sm" />
+          <span class="text-sm font-bold text-emerald-900">Xuất sổ điểm danh theo Tháng:</span>
+          <input type="month" id="exportMonthInput" class="border border-emerald-300 bg-white rounded-xl px-3 py-1.5 text-sm font-medium text-slate-800" />
         </div>
-        <button id="btnExportExcel" onclick="exportExcel()" class="w-full bg-emerald-600 text-white font-bold py-2.5 px-4 rounded-xl text-sm shadow-sm active:bg-emerald-700 flex items-center justify-center gap-2">
-          📥 Tải file Excel (.xlsx) để in
+        <button onclick="exportMonthlyExcel()" class="w-full bg-emerald-600 text-white font-bold py-3 px-4 rounded-xl text-sm shadow-sm active:bg-emerald-700 flex items-center justify-center gap-2">
+          📥 Tải bảng điểm danh Tháng (.xlsx)
         </button>
+        <p class="text-[11px] text-emerald-800 leading-tight">
+          File Excel xuất theo hàng ngang từng ngày trong tháng (01 → 31), kèm đủ cột: Tên HS, Lớp, Ngày sinh, Tên bố/mẹ, SĐT, Ghi chú.
+        </p>
+      </div>
+
+      <!-- Khối Xem chi tiết từng ngày -->
+      <div class="bg-white p-3.5 rounded-2xl border border-slate-100 flex items-center justify-between">
+        <span class="text-sm font-semibold text-slate-700">Xem nhanh theo ngày:</span>
+        <input type="date" id="historyDateInput" onchange="loadHistory()" class="border border-slate-300 rounded-xl px-3 py-1.5 text-sm" />
       </div>
       <div id="historyList" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2"></div>
     </section>
@@ -188,8 +238,8 @@
     let students = [];
     let presentSet = new Set();
     let registeringStudentId = null;
+    let editingStudentId = null;
     let modelsLoaded = false;
-    let latestHistoryData = [];
 
     const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
 
@@ -363,9 +413,22 @@
 
     async function addBulkStudents() {
       const text = document.getElementById('bulkNames').value;
-      const names = text.split('\n').map(s => s.trim()).filter(Boolean);
-      if (names.length === 0) return alert('Vui lòng nhập ít nhất 1 tên học sinh!');
-      const rows = names.map(name => ({ class_id: currentClass.id, name, user_id: currentUser.id }));
+      const lines = text.split('\n').map(s => s.trim()).filter(Boolean);
+      if (lines.length === 0) return alert('Vui lòng nhập ít nhất 1 tên học sinh!');
+
+      const rows = lines.map(line => {
+        const parts = line.split('|').map(p => p.trim());
+        return {
+          class_id: currentClass.id,
+          user_id: currentUser.id,
+          name: parts[0] || '',
+          dob: parts[1] || '',
+          parent_name: parts[2] || '',
+          phone: parts[3] || '',
+          note: parts[4] || ''
+        };
+      }).filter(r => r.name);
+
       const { error } = await db.from('students').insert(rows);
       if (error) return alert('Lỗi thêm học sinh: ' + error.message);
       document.getElementById('bulkNames').value = '';
@@ -384,33 +447,75 @@
       students = data || [];
       document.getElementById('studentCount').textContent = students.length;
       if (students.length === 0) {
-        listEl.innerHTML = `<p class="text-center text-slate-400 py-6 text-sm">Lớp chưa có học sinh. Bấm "+ Nhập danh sách tên" ở trên.</p>`;
+        listEl.innerHTML = `<p class="text-center text-slate-400 py-6 text-sm">Lớp chưa có học sinh. Bấm "+ Nhập danh sách HS" ở trên.</p>`;
         return;
       }
       listEl.innerHTML = students.map((st, idx) => {
         const hasFace = st.face_descriptor && st.face_descriptor.length > 0;
+        const subInfo = [st.dob, st.parent_name, st.phone].filter(Boolean).join(' • ');
         return `
           <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-3">
-              <span class="w-7 h-7 rounded-full bg-indigo-50 text-indigo-600 font-bold text-xs flex items-center justify-center">${idx + 1}</span>
-              <div>
-                <p class="font-semibold text-slate-800 text-sm">${st.name}</p>
-                <span class="text-xs ${hasFace ? 'text-emerald-600 font-medium' : 'text-amber-500'}">
-                  ${hasFace ? '✓ Đã đăng ký khuôn mặt' : '⚠ Chưa có ảnh mẫu'}
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <span class="w-6 h-6 shrink-0 rounded-full bg-indigo-50 text-indigo-600 font-bold text-xs flex items-center justify-center">${idx + 1}</span>
+              <div class="min-w-0 flex-1">
+                <p class="font-semibold text-slate-800 text-sm truncate">${st.name}</p>
+                ${subInfo ? `<p class="text-[11px] text-slate-500 truncate">${subInfo}</p>` : ''}
+                <span class="text-[11px] ${hasFace ? 'text-emerald-600 font-medium' : 'text-amber-500'}">
+                  ${hasFace ? '✓ Đã có ảnh mẫu' : '⚠ Chưa có ảnh mẫu'}
                 </span>
               </div>
             </div>
-            <div class="flex items-center gap-1.5">
-              <button onclick="triggerFaceRegister('${st.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold ${hasFace ? 'bg-slate-100 text-slate-700' : 'bg-indigo-600 text-white'}">
-                ${hasFace ? 'Đổi ảnh' : '📸 Đăng ký'}
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="openEditStudent('${st.id}')" class="p-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs" title="Sửa thông tin">
+                ✏️
               </button>
-              <button onclick="deleteStudent('${st.id}', '${st.name.replace(/'/g, "\\'")}')" class="p-1.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold active:bg-rose-100" title="Xóa học sinh">
+              <button onclick="triggerFaceRegister('${st.id}')" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold ${hasFace ? 'bg-slate-100 text-slate-700' : 'bg-indigo-600 text-white'}">
+                ${hasFace ? 'Đổi ảnh' : '📸 Mẫu'}
+              </button>
+              <button onclick="deleteStudent('${st.id}', '${st.name.replace(/'/g, "\\'")}')" class="p-1.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold" title="Xóa học sinh">
                 ✕
               </button>
             </div>
           </div>
         `;
       }).join('');
+    }
+
+    function openEditStudent(studentId) {
+      const st = students.find(s => s.id === studentId);
+      if (!st) return;
+      editingStudentId = studentId;
+      document.getElementById('editStName').value = st.name || '';
+      document.getElementById('editStDob').value = st.dob || '';
+      document.getElementById('editStParent').value = st.parent_name || '';
+      document.getElementById('editStPhone').value = st.phone || '';
+      document.getElementById('editStNote').value = st.note || '';
+      document.getElementById('editStudentModal').classList.remove('hidden');
+    }
+
+    function closeEditStudent() {
+      editingStudentId = null;
+      document.getElementById('editStudentModal').classList.add('hidden');
+    }
+
+    async function saveStudentInfo() {
+      if (!editingStudentId) return;
+      const name = document.getElementById('editStName').value.trim();
+      if (!name) return alert('Tên học sinh không được để trống!');
+
+      const payload = {
+        name,
+        dob: document.getElementById('editStDob').value.trim(),
+        parent_name: document.getElementById('editStParent').value.trim(),
+        phone: document.getElementById('editStPhone').value.trim(),
+        note: document.getElementById('editStNote').value.trim()
+      };
+
+      const { error } = await db.from('students').update(payload).eq('id', editingStudentId);
+      if (error) return alert('Lỗi lưu thông tin: ' + error.message);
+
+      closeEditStudent();
+      loadStudents();
     }
 
     async function deleteStudent(studentId, studentName) {
@@ -570,6 +675,7 @@
     function openHistoryMode() {
       const today = new Date().toISOString().split('T')[0];
       document.getElementById('historyDateInput').value = today;
+      document.getElementById('exportMonthInput').value = today.slice(0, 7);
       showSection('viewHistory');
       loadHistory();
     }
@@ -578,7 +684,6 @@
       const dateVal = document.getElementById('historyDateInput').value;
       const listEl = document.getElementById('historyList');
       listEl.innerHTML = `<p class="text-center text-slate-400 text-sm py-4">Đang tải dữ liệu...</p>`;
-      latestHistoryData = [];
 
       const { data, error } = await db.from('attendance').select('*').eq('class_id', currentClass.id).eq('date', dateVal);
       if (error) {
@@ -590,7 +695,6 @@
         return;
       }
 
-      latestHistoryData = data;
       const mapStatus = new Map(data.map(r => [r.student_id, r.status]));
       listEl.innerHTML = students.map(st => {
         const status = mapStatus.get(st.id);
@@ -606,49 +710,92 @@
       }).join('');
     }
 
-    function exportExcel() {
-      const dateVal = document.getElementById('historyDateInput').value;
-      if (!latestHistoryData || latestHistoryData.length === 0) {
-        return alert(`Chưa có dữ liệu điểm danh ngày ${dateVal} để xuất file!`);
-      }
+    async function exportMonthlyExcel() {
+      const monthVal = document.getElementById('exportMonthInput').value;
+      if (!monthVal) return alert('Vui lòng chọn tháng cần xuất!');
+      if (students.length === 0) return alert('Lớp chưa có học sinh!');
 
-      const mapStatus = new Map(latestHistoryData.map(r => [r.student_id, r.status]));
-      let presentCount = 0;
+      const [yearStr, monthStr] = monthVal.split('-');
+      const year = parseInt(yearStr, 10);
+      const month = parseInt(monthStr, 10);
+      const daysInMonth = new Date(year, month, 0).getDate();
 
-      const rows = students.map((st, index) => {
-        const isPresent = mapStatus.get(st.id) === 'present';
-        if (isPresent) presentCount++;
-        return {
-          'STT': index + 1,
-          'Họ và tên học sinh': st.name,
-          'Lớp': currentClass.name,
-          'Ngày điểm danh': dateVal,
-          'Trạng thái': isPresent ? 'Có mặt' : 'Vắng mặt'
-        };
+      const startDate = `${monthVal}-01`;
+      const endDate = `${monthVal}-${String(daysInMonth).padStart(2, '0')}`;
+
+      const { data, error } = await db
+        .from('attendance')
+        .select('*')
+        .eq('class_id', currentClass.id)
+        .gte('date', startDate)
+        .lte('date', endDate);
+
+      if (error) return alert('Lỗi tải dữ liệu tháng: ' + error.message);
+
+      // Tạo bản đồ trạng thái: key = `${student_id}_${dayNumber}`
+      const statusMap = new Map();
+      (data || []).forEach(rec => {
+        const dayNum = parseInt(rec.date.split('-')[2], 10);
+        statusMap.set(`${rec.student_id}_${dayNum}`, rec.status);
       });
 
-      rows.push({
-        'STT': '',
-        'Họ và tên học sinh': 'TỔNG CỘNG',
-        'Lớp': '',
-        'Ngày điểm danh': `Sĩ số: ${students.length}`,
-        'Trạng thái': `Có mặt: ${presentCount} | Vắng: ${students.length - presentCount}`
+      const rows = students.map((st, idx) => {
+        const rowObj = {
+          'STT': idx + 1,
+          'Tên Học sinh': st.name || '',
+          'Lớp': currentClass.name || '',
+          'Ngày sinh': st.dob || '',
+          'Tên bố/mẹ': st.parent_name || '',
+          'SĐT': st.phone || ''
+        };
+
+        let presentTotal = 0;
+        let absentTotal = 0;
+
+        for (let d = 1; d <= daysInMonth; d++) {
+          const colLabel = String(d).padStart(2, '0');
+          const stt = statusMap.get(`${st.id}_${d}`);
+          if (stt === 'present') {
+            rowObj[colLabel] = '✓';
+            presentTotal++;
+          } else if (stt === 'absent') {
+            rowObj[colLabel] = 'V';
+            absentTotal++;
+          } else {
+            rowObj[colLabel] = '';
+          }
+        }
+
+        rowObj['Có mặt'] = presentTotal;
+        rowObj['Vắng'] = absentTotal;
+        rowObj['Ghi chú'] = st.note || '';
+        return rowObj;
       });
 
       const worksheet = XLSX.utils.json_to_sheet(rows);
-      worksheet['!cols'] = [
-        { wch: 6 },
-        { wch: 28 },
-        { wch: 15 },
-        { wch: 18 },
-        { wch: 24 }
+
+      // Căn chỉnh độ rộng các cột gọn gàng để in ngang A4
+      const cols = [
+        { wch: 5 },  // STT
+        { wch: 24 }, // Tên Học sinh
+        { wch: 10 }, // Lớp
+        { wch: 12 }, // Ngày sinh
+        { wch: 22 }, // Tên bố/mẹ
+        { wch: 14 }  // SĐT
       ];
+      for (let d = 1; d <= daysInMonth; d++) {
+        cols.push({ wch: 3.5 }); // Các cột ngày 01..31
+      }
+      cols.push({ wch: 8 });  // Có mặt
+      cols.push({ wch: 7 });  // Vắng
+      cols.push({ wch: 22 }); // Ghi chú
+      worksheet['!cols'] = cols;
 
       const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, 'DiemDanh');
+      XLSX.utils.book_append_sheet(workbook, worksheet, `Thang_${monthStr}_${yearStr}`);
 
       const safeClassName = currentClass.name.replace(/[^a-zA-Z0-9\u00C0-\u1EF9]/g, '_');
-      XLSX.writeFile(workbook, `DiemDanh_${safeClassName}_${dateVal}.xlsx`);
+      XLSX.writeFile(workbook, `SoDiemDanh_${safeClassName}_Thang_${monthStr}_${yearStr}.xlsx`);
     }
 
     initAI();
