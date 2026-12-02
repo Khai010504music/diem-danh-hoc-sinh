@@ -710,7 +710,7 @@
       }).join('');
     }
 
-    async function exportMonthlyExcel() {
+  async function exportMonthlyExcel() {
       const monthVal = document.getElementById('exportMonthInput').value;
       if (!monthVal) return alert('Vui lòng chọn tháng cần xuất!');
       if (students.length === 0) return alert('Lớp chưa có học sinh!');
@@ -732,63 +732,68 @@
 
       if (error) return alert('Lỗi tải dữ liệu tháng: ' + error.message);
 
-      // Tạo bản đồ trạng thái: key = `${student_id}_${dayNumber}`
       const statusMap = new Map();
       (data || []).forEach(rec => {
         const dayNum = parseInt(rec.date.split('-')[2], 10);
         statusMap.set(`${rec.student_id}_${dayNum}`, rec.status);
       });
 
-      const rows = students.map((st, idx) => {
-        const rowObj = {
-          'STT': idx + 1,
-          'Tên Học sinh': st.name || '',
-          'Lớp': currentClass.name || '',
-          'Ngày sinh': st.dob || '',
-          'Tên bố/mẹ': st.parent_name || '',
-          'SĐT': st.phone || ''
-        };
+      // Khóa cứng thứ tự tiêu đề cột bằng mảng 2 chiều (AOA)
+      const headers = ['STT', 'Tên Học sinh', 'Lớp', 'Ngày sinh', 'Tên bố/mẹ', 'SĐT'];
+      for (let d = 1; d <= daysInMonth; d++) {
+        headers.push(`N${String(d).padStart(2, '0')}`);
+      }
+      headers.push('Có mặt', 'Vắng', 'Ghi chú');
+
+      const aoaData = [headers];
+
+      students.forEach((st, idx) => {
+        const row = [
+          idx + 1,
+          st.name || '',
+          currentClass.name || '',
+          st.dob || '',
+          st.parent_name || '',
+          st.phone || ''
+        ];
 
         let presentTotal = 0;
         let absentTotal = 0;
 
         for (let d = 1; d <= daysInMonth; d++) {
-          const colLabel = String(d).padStart(2, '0');
           const stt = statusMap.get(`${st.id}_${d}`);
           if (stt === 'present') {
-            rowObj[colLabel] = '✓';
+            row.push('✓');
             presentTotal++;
           } else if (stt === 'absent') {
-            rowObj[colLabel] = 'V';
+            row.push('V');
             absentTotal++;
           } else {
-            rowObj[colLabel] = '';
+            row.push('');
           }
         }
 
-        rowObj['Có mặt'] = presentTotal;
-        rowObj['Vắng'] = absentTotal;
-        rowObj['Ghi chú'] = st.note || '';
-        return rowObj;
+        row.push(presentTotal, absentTotal, st.note || '');
+        aoaData.push(row);
       });
 
-      const worksheet = XLSX.utils.json_to_sheet(rows);
+      const worksheet = XLSX.utils.aoa_to_sheet(aoaData);
 
-      // Căn chỉnh độ rộng các cột gọn gàng để in ngang A4
+      // Căn chỉnh độ rộng các cột để không bị che chữ khi mở trên Excel
       const cols = [
-        { wch: 5 },  // STT
-        { wch: 24 }, // Tên Học sinh
-        { wch: 10 }, // Lớp
-        { wch: 12 }, // Ngày sinh
-        { wch: 22 }, // Tên bố/mẹ
-        { wch: 14 }  // SĐT
+        { wch: 6 },  // STT
+        { wch: 26 }, // Tên Học sinh
+        { wch: 12 }, // Lớp
+        { wch: 14 }, // Ngày sinh
+        { wch: 24 }, // Tên bố/mẹ
+        { wch: 15 }  // SĐT
       ];
       for (let d = 1; d <= daysInMonth; d++) {
-        cols.push({ wch: 3.5 }); // Các cột ngày 01..31
+        cols.push({ wch: 4.5 }); // Các cột ngày N01..N31
       }
-      cols.push({ wch: 8 });  // Có mặt
-      cols.push({ wch: 7 });  // Vắng
-      cols.push({ wch: 22 }); // Ghi chú
+      cols.push({ wch: 9 });  // Có mặt
+      cols.push({ wch: 8 });  // Vắng
+      cols.push({ wch: 25 }); // Ghi chú
       worksheet['!cols'] = cols;
 
       const workbook = XLSX.utils.book_new();
