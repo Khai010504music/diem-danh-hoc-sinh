@@ -312,14 +312,31 @@
         return;
       }
       listEl.innerHTML = data.map(c => `
-        <div onclick='openClass(${JSON.stringify(c).replace(/'/g, "&#39;")})' class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between active:bg-slate-50 cursor-pointer">
-          <div>
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between gap-2">
+          <div onclick='openClass(${JSON.stringify(c).replace(/'/g, "&#39;")})' class="flex-1 cursor-pointer active:opacity-70">
             <h3 class="font-bold text-slate-800 text-base">${c.name}</h3>
             <p class="text-xs text-slate-400 mt-0.5">Chạm để quản lý & điểm danh</p>
           </div>
-          <span class="text-indigo-600 font-bold text-lg">→</span>
+          <div class="flex items-center gap-2">
+            <button onclick="deleteClass('${c.id}', '${c.name.replace(/'/g, "\\'")}')" class="p-2 rounded-xl bg-rose-50 text-rose-600 active:bg-rose-100 text-sm" title="Xóa lớp học">
+              🗑️
+            </button>
+            <span onclick='openClass(${JSON.stringify(c).replace(/'/g, "&#39;")})' class="text-indigo-600 font-bold text-lg px-1 cursor-pointer">→</span>
+          </div>
         </div>
       `).join('');
+    }
+
+    async function deleteClass(classId, className) {
+      const ok = confirm(`Bạn có chắc muốn XÓA VĨNH VIỄN lớp "${className}" cùng toàn bộ học sinh và lịch sử điểm danh của lớp này không?`);
+      if (!ok) return;
+
+      await db.from('attendance').delete().eq('class_id', classId);
+      await db.from('students').delete().eq('class_id', classId);
+      const { error } = await db.from('classes').delete().eq('id', classId);
+
+      if (error) return alert('Lỗi xóa lớp: ' + error.message);
+      loadClasses();
     }
 
     async function addClass() {
@@ -373,7 +390,7 @@
       listEl.innerHTML = students.map((st, idx) => {
         const hasFace = st.face_descriptor && st.face_descriptor.length > 0;
         return `
-          <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between">
+          <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between gap-2">
             <div class="flex items-center gap-3">
               <span class="w-7 h-7 rounded-full bg-indigo-50 text-indigo-600 font-bold text-xs flex items-center justify-center">${idx + 1}</span>
               <div>
@@ -383,12 +400,25 @@
                 </span>
               </div>
             </div>
-            <button onclick="triggerFaceRegister('${st.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold ${hasFace ? 'bg-slate-100 text-slate-700' : 'bg-indigo-600 text-white'}">
-              ${hasFace ? 'Đổi ảnh' : '📸 Đăng ký'}
-            </button>
+            <div class="flex items-center gap-1.5">
+              <button onclick="triggerFaceRegister('${st.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold ${hasFace ? 'bg-slate-100 text-slate-700' : 'bg-indigo-600 text-white'}">
+                ${hasFace ? 'Đổi ảnh' : '📸 Đăng ký'}
+              </button>
+              <button onclick="deleteStudent('${st.id}', '${st.name.replace(/'/g, "\\'")}')" class="p-1.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold active:bg-rose-100" title="Xóa học sinh">
+                ✕
+              </button>
+            </div>
           </div>
         `;
       }).join('');
+    }
+
+    async function deleteStudent(studentId, studentName) {
+      if (!confirm(`Xóa học sinh "${studentName}" khỏi lớp này?`)) return;
+      await db.from('attendance').delete().eq('student_id', studentId);
+      const { error } = await db.from('students').delete().eq('id', studentId);
+      if (error) return alert('Lỗi xóa học sinh: ' + error.message);
+      loadStudents();
     }
 
     function triggerFaceRegister(studentId) {
