@@ -91,7 +91,7 @@
           </button>
         </div>
         <p id="typeHelperText" class="text-[11px] text-slate-500">
-          Dành cho Giáo viên chủ nhiệm: quản lý theo tháng, xuất Excel tự động hiển thị Thứ & Ngày.
+          Dành cho Giáo viên chủ nhiệm: quản lý theo tháng, xuất Excel tự động hiển thị Thứ & Ngày, gửi nhận xét qua Email phụ huynh.
         </p>
 
         <div class="flex gap-2">
@@ -130,6 +130,9 @@
         </button>
         <button onclick="openHistoryMode()" class="bg-white border border-slate-200 text-slate-700 font-semibold py-2.5 px-3 rounded-xl text-xs active:bg-slate-100">
           📋 Lịch sử & Xuất Excel
+        </button>
+        <button id="btnOpenEvaluation" onclick="openEvaluationMode()" class="hidden col-span-2 bg-indigo-600 text-white font-bold py-2.5 px-3 rounded-xl text-xs shadow-sm active:bg-indigo-700 flex items-center justify-center gap-1.5">
+          ✉️ Đánh giá học sinh & Gửi Email phụ huynh
         </button>
       </div>
 
@@ -177,6 +180,10 @@
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Số điện thoại (SĐT)</label>
               <input id="editStPhone" type="tel" placeholder="Ví dụ: 0912345678" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div id="fieldEditEmail">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Email phụ huynh (để gửi nhận xét)</label>
+              <input id="editStEmail" type="email" placeholder="Ví dụ: phuhuynh@gmail.com" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Ghi chú</label>
@@ -253,6 +260,68 @@
       <div id="historyList" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2"></div>
     </section>
 
+    <!-- MÀN HÌNH 5: ĐÁNH GIÁ HỌC SINH & GỬI EMAIL PHỤ HUYNH (GVCN) -->
+    <section id="viewEvaluation" class="hidden space-y-3">
+      <div class="bg-indigo-50 p-3.5 rounded-2xl border border-indigo-100 text-xs text-indigo-900 space-y-1">
+        <p class="font-bold">✉️ Gửi nhận xét trực tiếp tới Email phụ huynh</p>
+        <p class="text-indigo-700">Chạm vào từng học sinh bên dưới để soạn nhận xét. Ứng dụng sẽ tự mở Gmail/Mail trên máy với đầy đủ địa chỉ, tiêu đề và nội dung sẵn sàng gửi.</p>
+      </div>
+      <div id="evaluationStudentList" class="space-y-2"></div>
+
+      <!-- Hộp thoại soạn & gửi nhận xét -->
+      <div id="evalComposeModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-md p-5 space-y-3 shadow-xl max-h-[90vh] overflow-y-auto">
+          <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+            <div>
+              <h3 id="evalStudentTitle" class="font-bold text-slate-800 text-base">Nhận xét học sinh</h3>
+              <p id="evalParentInfo" class="text-xs text-slate-500">...</p>
+            </div>
+            <button onclick="closeEvalModal()" class="text-slate-400 text-lg font-bold">✕</button>
+          </div>
+
+          <!-- Email phụ huynh (có thể nhập bổ sung ngay tại đây nếu chưa có) -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Email phụ huynh nhận thư *</label>
+            <input id="evalEmailInput" type="email" placeholder="Nhập email phụ huynh..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
+          </div>
+
+          <!-- Mẫu câu nhận xét nhanh -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Chọn nhanh mẫu nhận xét (bấm để chèn):</label>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="appendEvalPreset('Hôm nay con đi học đúng giờ, ngoan và hăng hái phát biểu xây dựng bài.')" class="text-[11px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-lg active:bg-emerald-100">
+                🌟 Hăng hái phát biểu
+              </button>
+              <button type="button" onclick="appendEvalPreset('Con hoàn thành tốt các bài tập trên lớp, chữ viết sạch sẽ, tiến bộ.')" class="text-[11px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-lg active:bg-emerald-100">
+                ✅ Hoàn thành tốt bài
+              </button>
+              <button type="button" onclick="appendEvalPreset('Con hòa đồng, lễ phép với thầy cô và tích cực tham gia hoạt động tập thể.')" class="text-[11px] bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-1 rounded-lg active:bg-indigo-100">
+                🤝 Ngoan, lễ phép
+              </button>
+              <button type="button" onclick="appendEvalPreset('Trong giờ học con còn hơi mất tập trung, gia đình nhắc nhở thêm giúp thầy/cô nhé.')" class="text-[11px] bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-1 rounded-lg active:bg-amber-100">
+                ⚠️ Nhắc tập trung
+              </button>
+              <button type="button" onclick="appendEvalPreset('Con cần ôn lại bài cũ ở nhà và chuẩn bị đầy đủ đồ dùng học tập cho buổi học sau.')" class="text-[11px] bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-1 rounded-lg active:bg-amber-100">
+                📚 Nhắc chuẩn bị bài
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nội dung đánh giá gửi phụ huynh *</label>
+            <textarea id="evalTextInput" rows="4" placeholder="Nhập nội dung nhận xét tình hình học tập, rèn luyện của em..." class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:outline-none focus:border-indigo-500"></textarea>
+          </div>
+
+          <div class="flex gap-2 pt-1">
+            <button onclick="closeEvalModal()" class="px-4 bg-slate-100 text-slate-700 font-semibold py-2.5 rounded-xl text-sm">Đóng</button>
+            <button onclick="saveAndSendEvaluationEmail()" class="flex-1 bg-indigo-600 text-white font-bold py-2.5 rounded-xl text-sm shadow-sm active:bg-indigo-700">
+              📤 Lưu & Mở Email gửi ngay
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <script>
@@ -270,6 +339,7 @@
     let presentSet = new Set();
     let registeringStudentId = null;
     let editingStudentId = null;
+    let evaluatingStudentId = null;
     let modelsLoaded = false;
 
     const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
@@ -279,7 +349,7 @@
         badge: '🏫 GVCN',
         badgeClass: 'bg-indigo-100 text-indigo-700',
         placeholder: 'Tên lớp (VD: Lớp 2A1)...',
-        helper: 'Dành cho Giáo viên chủ nhiệm: quản lý theo tháng, xuất Excel tự động hiển thị Thứ & Ngày (VD: Thứ 2 (02/12)).'
+        helper: 'Dành cho Giáo viên chủ nhiệm: quản lý theo tháng, xuất Excel tự động hiển thị Thứ & Ngày, gửi nhận xét qua Email phụ huynh.'
       },
       clb: {
         badge: '🎨 CLB',
@@ -314,7 +384,7 @@
     }
 
     function showSection(sectionId) {
-      ['viewAuth', 'viewClasses', 'viewStudents', 'viewAttendance', 'viewHistory'].forEach(id => {
+      ['viewAuth', 'viewClasses', 'viewStudents', 'viewAttendance', 'viewHistory', 'viewEvaluation'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
       document.getElementById(sectionId).classList.remove('hidden');
@@ -416,7 +486,8 @@
 
     function goHome() {
       if (!document.getElementById('viewAttendance').classList.contains('hidden') ||
-          !document.getElementById('viewHistory').classList.contains('hidden')) {
+          !document.getElementById('viewHistory').classList.contains('hidden') ||
+          !document.getElementById('viewEvaluation').classList.contains('hidden')) {
         openClass(currentClass);
         return;
       }
@@ -504,7 +575,9 @@
       document.getElementById('headerTitle').textContent = cls.name;
       document.getElementById('btnBack').classList.remove('hidden');
 
-      // Cập nhật hướng dẫn nhập hàng loạt tùy loại lớp
+      // Chỉ hiển thị nút Đánh giá & Gửi Email phụ huynh ở lớp GVCN
+      document.getElementById('btnOpenEvaluation').classList.toggle('hidden', cType !== 'gvcn');
+
       const guideEl = document.getElementById('bulkGuideText');
       const bulkArea = document.getElementById('bulkNames');
       if (cType === 'clb') {
@@ -514,8 +587,8 @@
         guideEl.innerHTML = `Nhập mỗi dòng 1 sinh viên theo mẫu:<br/><code class="bg-slate-100 px-1.5 py-0.5 rounded text-indigo-700">Họ tên SV | Mã SV | Lớp (VD: K17A) | SĐT | Ghi chú</code>`;
         bulkArea.placeholder = "Nguyễn Văn An | 22510101 | K17A | 0912345678 | Nhóm 1\nTrần Thị Bình | 22510205 | K17B | 0987654321 |";
       } else {
-        guideEl.innerHTML = `Nhập mỗi dòng 1 học sinh theo mẫu:<br/><code class="bg-slate-100 px-1.5 py-0.5 rounded text-indigo-700">Tên HS | Ngày sinh | Tên bố/mẹ | SĐT | Ghi chú</code>`;
-        bulkArea.placeholder = "Nguyễn Văn An | 12/05/2018 | Nguyễn Văn Hùng | 0912345678 | Học bán trú\nTrần Thị Bình | 20/08/2018 | Lê Thị Hoa | 0987654321 |";
+        guideEl.innerHTML = `Nhập mỗi dòng 1 học sinh theo mẫu:<br/><code class="bg-slate-100 px-1.5 py-0.5 rounded text-indigo-700">Tên HS | Ngày sinh | Tên bố/mẹ | SĐT | Email PH | Ghi chú</code>`;
+        bulkArea.placeholder = "Nguyễn Văn An | 12/05/2018 | Nguyễn Văn Hùng | 0912345678 | hung@gmail.com | Bán trú\nTrần Thị Bình | 20/08/2018 | Lê Thị Hoa | 0987654321 | hoa@gmail.com |";
       }
 
       showSection('viewStudents');
@@ -562,7 +635,8 @@
             dob: parts[1] || '',
             parent_name: parts[2] || '',
             phone: parts[3] || '',
-            note: parts[4] || ''
+            parent_email: parts[4] || '',
+            note: parts[5] || ''
           };
         }
       }).filter(r => r.name);
@@ -610,7 +684,7 @@
         } else if (cType === 'uni') {
           subInfo = [st.student_code ? `MSV: ${st.student_code}` : '', st.sub_class ? `Lớp: ${st.sub_class}` : '', st.phone].filter(Boolean).join(' • ');
         } else {
-          subInfo = [st.dob, st.parent_name, st.phone].filter(Boolean).join(' • ');
+          subInfo = [st.dob, st.parent_name, st.phone, st.parent_email].filter(Boolean).join(' • ');
         }
 
         return `
@@ -651,6 +725,7 @@
       document.getElementById('fieldEditSubClass').classList.toggle('hidden', cType === 'gvcn');
       document.getElementById('fieldEditDob').classList.toggle('hidden', cType === 'uni');
       document.getElementById('fieldEditParent').classList.toggle('hidden', cType === 'uni');
+      document.getElementById('fieldEditEmail').classList.toggle('hidden', cType !== 'gvcn');
 
       document.getElementById('lblEditSubClass').textContent = cType === 'uni'
         ? 'Lớp hành chính (VD: K17A, K17B)'
@@ -662,6 +737,7 @@
       document.getElementById('editStDob').value = st.dob || '';
       document.getElementById('editStParent').value = st.parent_name || '';
       document.getElementById('editStPhone').value = st.phone || '';
+      document.getElementById('editStEmail').value = st.parent_email || '';
       document.getElementById('editStNote').value = st.note || '';
       document.getElementById('editStudentModal').classList.remove('hidden');
     }
@@ -683,6 +759,7 @@
         dob: document.getElementById('editStDob').value.trim(),
         parent_name: document.getElementById('editStParent').value.trim(),
         phone: document.getElementById('editStPhone').value.trim(),
+        parent_email: document.getElementById('editStEmail').value.trim(),
         note: document.getElementById('editStNote').value.trim()
       };
 
@@ -701,6 +778,104 @@
       loadStudents();
     }
 
+    // ==========================================
+    // TÍNH NĂNG ĐÁNH GIÁ & GỬI EMAIL PHỤ HUYNH
+    // ==========================================
+    function openEvaluationMode() {
+      if (students.length === 0) return alert('Lớp chưa có học sinh!');
+      showSection('viewEvaluation');
+      renderEvaluationList();
+    }
+
+    function renderEvaluationList() {
+      const listEl = document.getElementById('evaluationStudentList');
+      listEl.innerHTML = students.map((st, idx) => {
+        const hasEmail = st.parent_email && st.parent_email.trim().length > 0;
+        return `
+          <div onclick="openEvalModal('${st.id}')" class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between gap-2 cursor-pointer active:bg-slate-50">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <span class="w-6 h-6 shrink-0 rounded-full bg-indigo-50 text-indigo-600 font-bold text-xs flex items-center justify-center">${idx + 1}</span>
+              <div class="min-w-0 flex-1">
+                <p class="font-semibold text-slate-800 text-sm truncate">${st.name}</p>
+                <p class="text-[11px] truncate ${hasEmail ? 'text-emerald-700 font-medium' : 'text-amber-600'}">
+                  ${hasEmail ? `✉️ ${st.parent_email}` : '⚠ Chưa có email phụ huynh (bấm để nhập)'}
+                </p>
+                ${st.last_evaluation ? `<p class="text-[11px] text-slate-400 truncate mt-0.5">Gần nhất: "${st.last_evaluation}"</p>` : ''}
+              </div>
+            </div>
+            <span class="shrink-0 text-xs font-bold bg-indigo-50 text-indigo-600 px-3 py-1.5 rounded-xl">
+              Nhận xét →
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openEvalModal(studentId) {
+      const st = students.find(s => s.id === studentId);
+      if (!st) return;
+      evaluatingStudentId = studentId;
+      document.getElementById('evalStudentTitle').textContent = `Nhận xét: ${st.name}`;
+      document.getElementById('evalParentInfo').textContent = st.parent_name
+        ? `Phụ huynh: ${st.parent_name}${st.phone ? ' • ' + st.phone : ''}`
+        : `Lớp: ${currentClass.name}`;
+      document.getElementById('evalEmailInput').value = st.parent_email || '';
+      document.getElementById('evalTextInput').value = st.last_evaluation || '';
+      document.getElementById('evalComposeModal').classList.remove('hidden');
+    }
+
+    function closeEvalModal() {
+      evaluatingStudentId = null;
+      document.getElementById('evalComposeModal').classList.add('hidden');
+    }
+
+    function appendEvalPreset(text) {
+      const area = document.getElementById('evalTextInput');
+      const cur = area.value.trim();
+      area.value = cur ? `${cur} ${text}` : text;
+    }
+
+    async function saveAndSendEvaluationEmail() {
+      if (!evaluatingStudentId) return;
+      const st = students.find(s => s.id === evaluatingStudentId);
+      const parentEmail = document.getElementById('evalEmailInput').value.trim();
+      const evalText = document.getElementById('evalTextInput').value.trim();
+
+      if (!parentEmail || !parentEmail.includes('@')) {
+        return alert('Vui lòng nhập đúng địa chỉ Email của phụ huynh!');
+      }
+      if (!evalText) {
+        return alert('Vui lòng nhập nội dung nhận xét học sinh!');
+      }
+
+      // Lưu lại email phụ huynh và nội dung nhận xét gần nhất lên Supabase
+      const { error } = await db.from('students').update({
+        parent_email: parentEmail,
+        last_evaluation: evalText
+      }).eq('id', evaluatingStudentId);
+
+      if (error) return alert('Lỗi lưu nhận xét: ' + error.message);
+
+      st.parent_email = parentEmail;
+      st.last_evaluation = evalText;
+      renderEvaluationList();
+      closeEvalModal();
+
+      // Tạo tiêu đề & nội dung thư chuẩn mực mở trình Mail/Gmail trên thiết bị
+      const now = new Date();
+      const dateStr = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+      const parentGreeting = st.parent_name ? `Kính gửi phụ huynh ${st.parent_name},` : `Kính gửi quý phụ huynh em ${st.name},`;
+
+      const subject = `[${currentClass.name}] Nhận xét học tập ngày ${dateStr} - Em ${st.name}`;
+      const body = `${parentGreeting}\n\nGiáo viên chủ nhiệm ${currentClass.name} xin gửi tới gia đình nhận xét tình hình học tập và rèn luyện của em ${st.name} trong ngày ${dateStr}:\n\n"${evalText}"\n\nRất mong gia đình tiếp tục đồng hành và phối hợp cùng nhà trường.\nTrân trọng cảm ơn!`;
+
+      const mailtoLink = `mailto:${encodeURIComponent(parentEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      window.location.href = mailtoLink;
+    }
+
+    // ==========================================
+    // NHẬN DIỆN KHUÔN MẶT & ĐIỂM DANH
+    // ==========================================
     function triggerFaceRegister(studentId) {
       if (!modelsLoaded) return alert('AI đang tải, vui lòng đợi vài giây rồi thử lại!');
       registeringStudentId = studentId;
@@ -763,7 +938,6 @@
       renderAttendanceChecklist();
     }
 
-    // Tăng cường độ nét & phóng đại nhẹ ảnh mờ trước khi AI quét
     function createEnhancedScanCanvas(img) {
       const offCanvas = document.createElement('canvas');
       const minTargetWidth = 1600;
@@ -795,7 +969,6 @@
           return;
         }
 
-        // Nới ngưỡng khớp lên 0.62 và hạ minConfidence xuống 0.32 để bắt cả khuôn mặt mờ/ngồi xa
         const faceMatcher = new faceapi.FaceMatcher(labeledDescriptors, 0.62);
         const img = await faceapi.bufferToImage(file);
         const enhancedSource = createEnhancedScanCanvas(img);
@@ -938,7 +1111,6 @@
       }
     }
 
-    // XUẤT EXCEL MỤC 1 (GVCN) & MỤC 2 (CLB)
     async function exportMonthlyGvcnOrClbExcel(cType) {
       const monthVal = document.getElementById('exportMonthInput').value;
       if (!monthVal) return alert('Vui lòng chọn tháng cần xuất!');
@@ -1004,15 +1176,15 @@
 
       const worksheet = XLSX.utils.aoa_to_sheet(aoaData);
       const cols = [
-        { wch: 5 },  // STT
-        { wch: 25 }, // Tên Học sinh
-        { wch: 11 }, // Lớp
-        { wch: 14 }, // Ngày sinh / CLB
-        { wch: 22 }, // Tên bố/mẹ
-        { wch: 14 }  // SĐT
+        { wch: 5 },
+        { wch: 25 },
+        { wch: 11 },
+        { wch: 14 },
+        { wch: 22 },
+        { wch: 14 }
       ];
       for (let d = 1; d <= daysInMonth; d++) {
-        cols.push({ wch: 13 }); // Cột Thứ X (d/m)
+        cols.push({ wch: 13 });
       }
       cols.push({ wch: 9 }, { wch: 8 }, { wch: 24 });
       worksheet['!cols'] = cols;
@@ -1024,7 +1196,6 @@
       XLSX.writeFile(workbook, `SoDiemDanh_${safeClassName}_Thang_${monthStr}_${yearStr}.xlsx`);
     }
 
-    // XUẤT EXCEL MỤC 3 (ĐẠI HỌC - THEO BUỔI B1, B2, B3 KÈM NGÀY)
     async function exportUniversityExcel() {
       const { data, error } = await db
         .from('attendance')
@@ -1034,7 +1205,6 @@
 
       if (error) return alert('Lỗi tải dữ liệu buổi học: ' + error.message);
 
-      // Lấy danh sách các ngày đã tổ chức điểm danh theo thứ tự thời gian
       const uniqueDates = Array.from(new Set((data || []).map(r => r.date))).sort();
       if (uniqueDates.length === 0) {
         return alert('Học phần này chưa có buổi điểm danh nào được lưu!');
@@ -1086,14 +1256,14 @@
 
       const worksheet = XLSX.utils.aoa_to_sheet(aoaData);
       const cols = [
-        { wch: 5 },  // STT
-        { wch: 15 }, // Mã sinh viên
-        { wch: 25 }, // Họ và tên
-        { wch: 11 }, // Lớp (K17A, K17B)
-        { wch: 20 }, // Học phần
-        { wch: 14 }  // SĐT
+        { wch: 5 },
+        { wch: 15 },
+        { wch: 25 },
+        { wch: 11 },
+        { wch: 20 },
+        { wch: 14 }
       ];
-      uniqueDates.forEach(() => cols.push({ wch: 12 })); // B1 (2/12), B2 (9/12)...
+      uniqueDates.forEach(() => cols.push({ wch: 12 }));
       cols.push({ wch: 9 }, { wch: 8 }, { wch: 24 });
       worksheet['!cols'] = cols;
 
