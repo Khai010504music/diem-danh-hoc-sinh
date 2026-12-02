@@ -10,6 +10,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     body { -webkit-tap-highlight-color: transparent; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     .safe-top { padding-top: env(safe-area-inset-top, 16px); }
@@ -103,7 +104,7 @@
           + Nhập danh sách tên
         </button>
         <button onclick="openHistoryMode()" class="bg-white border border-slate-200 text-slate-700 font-semibold py-2.5 px-3 rounded-xl text-xs active:bg-slate-100">
-          📋 Lịch sử điểm danh
+          📋 Lịch sử & Xuất Excel
         </button>
       </div>
 
@@ -160,11 +161,16 @@
       </div>
     </section>
 
-    <!-- MÀN HÌNH 4: LỊCH SỬ ĐIỂM DANH -->
+    <!-- MÀN HÌNH 4: LỊCH SỬ ĐIỂM DANH & XUẤT EXCEL -->
     <section id="viewHistory" class="hidden space-y-3">
-      <div class="flex items-center justify-between bg-white p-3.5 rounded-2xl border border-slate-100">
-        <span class="text-sm font-semibold text-slate-700">Chọn ngày xem:</span>
-        <input type="date" id="historyDateInput" onchange="loadHistory()" class="border border-slate-300 rounded-xl px-3 py-1.5 text-sm" />
+      <div class="bg-white p-3.5 rounded-2xl border border-slate-100 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-semibold text-slate-700">Chọn ngày xem:</span>
+          <input type="date" id="historyDateInput" onchange="loadHistory()" class="border border-slate-300 rounded-xl px-3 py-1.5 text-sm" />
+        </div>
+        <button id="btnExportExcel" onclick="exportExcel()" class="w-full bg-emerald-600 text-white font-bold py-2.5 px-4 rounded-xl text-sm shadow-sm active:bg-emerald-700 flex items-center justify-center gap-2">
+          📥 Tải file Excel (.xlsx) để in
+        </button>
       </div>
       <div id="historyList" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2"></div>
     </section>
@@ -183,6 +189,7 @@
     let presentSet = new Set();
     let registeringStudentId = null;
     let modelsLoaded = false;
+    let latestHistoryData = [];
 
     const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
 
@@ -541,6 +548,7 @@
       const dateVal = document.getElementById('historyDateInput').value;
       const listEl = document.getElementById('historyList');
       listEl.innerHTML = `<p class="text-center text-slate-400 text-sm py-4">Đang tải dữ liệu...</p>`;
+      latestHistoryData = [];
 
       const { data, error } = await db.from('attendance').select('*').eq('class_id', currentClass.id).eq('date', dateVal);
       if (error) {
@@ -552,6 +560,7 @@
         return;
       }
 
+      latestHistoryData = data;
       const mapStatus = new Map(data.map(r => [r.student_id, r.status]));
       listEl.innerHTML = students.map(st => {
         const status = mapStatus.get(st.id);
@@ -565,6 +574,51 @@
           </div>
         `;
       }).join('');
+    }
+
+    function exportExcel() {
+      const dateVal = document.getElementById('historyDateInput').value;
+      if (!latestHistoryData || latestHistoryData.length === 0) {
+        return alert(`Chưa có dữ liệu điểm danh ngày ${dateVal} để xuất file!`);
+      }
+
+      const mapStatus = new Map(latestHistoryData.map(r => [r.student_id, r.status]));
+      let presentCount = 0;
+
+      const rows = students.map((st, index) => {
+        const isPresent = mapStatus.get(st.id) === 'present';
+        if (isPresent) presentCount++;
+        return {
+          'STT': index + 1,
+          'Họ và tên học sinh': st.name,
+          'Lớp': currentClass.name,
+          'Ngày điểm danh': dateVal,
+          'Trạng thái': isPresent ? 'Có mặt' : 'Vắng mặt'
+        };
+      });
+
+      rows.push({
+        'STT': '',
+        'Họ và tên học sinh': 'TỔNG CỘNG',
+        'Lớp': '',
+        'Ngày điểm danh': `Sĩ số: ${students.length}`,
+        'Trạng thái': `Có mặt: ${presentCount} | Vắng: ${students.length - presentCount}`
+      });
+
+      const worksheet = XLSX.utils.json_to_sheet(rows);
+      worksheet['!cols'] = [
+        { wch: 6 },
+        { wch: 28 },
+        { wch: 15 },
+        { wch: 18 },
+        { wch: 24 }
+      ];
+
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'DiemDanh');
+
+      const safeClassName = currentClass.name.replace(/[^a-zA-Z0-9\u00C0-\u1EF9]/g, '_');
+      XLSX.writeFile(workbook, `DiemDanh_${safeClassName}_${dateVal}.xlsx`);
     }
 
     initAI();
