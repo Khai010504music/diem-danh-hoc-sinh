@@ -44,7 +44,7 @@
         <div class="text-center space-y-1">
           <div class="w-14 h-14 bg-indigo-100 text-indigo-600 rounded-2xl flex items-center justify-center text-2xl mx-auto mb-2">🎓</div>
           <h2 id="authTitle" class="text-xl font-bold text-slate-800">Đăng nhập tài khoản</h2>
-          <p class="text-xs text-slate-500">Hệ thống điểm danh khuôn mặt đa cấp học (GVCN • CLB • Đại học)</p>
+          <p class="text-xs text-slate-500">Hệ thống điểm danh khuôn mặt (Cần Quản trị viên phê duyệt để sử dụng)</p>
         </div>
 
         <div class="space-y-3">
@@ -70,10 +70,65 @@
       </div>
     </section>
 
-    <!-- MÀN HÌNH 1: DANH SÁCH LỚP (PHÂN 3 MỤC) -->
+    <!-- MÀN HÌNH CHỜ DUYỆT (DÀNH CHO NGƯỜI MỚI ĐĂNG KÝ CHƯA ĐƯỢC ADMIN CHO PHÉP) -->
+    <section id="viewPendingApproval" class="hidden space-y-4 pt-6">
+      <div class="bg-white p-6 rounded-2xl shadow-sm border border-amber-200 text-center space-y-3">
+        <div class="w-16 h-16 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center text-3xl mx-auto">⏳</div>
+        <h2 class="text-lg font-bold text-slate-800">Tài khoản đang chờ phê duyệt</h2>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Tài khoản <strong id="pendingEmailText" class="text-indigo-700">...</strong> đã đăng ký thành công nhưng chưa được Quản trị viên kích hoạt quyền sử dụng.
+        </p>
+        <p class="text-xs text-slate-500">
+          Vui lòng liên hệ trực tiếp tác giả ứng dụng để được cấp quyền truy cập.
+        </p>
+        <div class="pt-2 flex gap-2">
+          <button onclick="recheckApprovalStatus()" class="flex-1 bg-indigo-600 text-white font-bold py-2.5 rounded-xl text-xs active:bg-indigo-700">
+            🔄 Kiểm tra lại quyền
+          </button>
+          <button onclick="handleLogout()" class="px-4 bg-slate-100 text-slate-700 font-semibold py-2.5 rounded-xl text-xs">
+            Đăng xuất
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MÀN HÌNH QUẢN TRỊ ADMIN (CHỈ HIỆN VỚI TÀI KHOẢN CỦA BẠN) -->
+    <section id="viewAdminPanel" class="hidden space-y-4">
+      <div class="bg-amber-50 border border-amber-200 p-4 rounded-2xl space-y-1">
+        <h2 class="text-sm font-bold text-amber-900">👑 Bảng điều khiển Quản trị viên</h2>
+        <p class="text-xs text-amber-800">Phê duyệt tài khoản người dùng mới và kiểm tra dữ liệu lớp học của toàn hệ thống.</p>
+      </div>
+
+      <!-- Danh sách tài khoản người dùng -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+          <h3 class="text-sm font-bold text-slate-800">Danh sách tài khoản đăng ký (<span id="adminUserCount">0</span>)</h3>
+          <button onclick="loadAdminDashboard()" class="text-xs text-indigo-600 font-semibold">🔄 Làm mới</button>
+        </div>
+        <div id="adminUserList" class="divide-y divide-slate-100">
+          <p class="text-xs text-slate-400 py-4 text-center">Đang tải danh sách tài khoản...</p>
+        </div>
+      </div>
+
+      <!-- Danh sách toàn bộ lớp của mọi người dùng -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+        <div class="border-b border-slate-100 pb-2">
+          <h3 class="text-sm font-bold text-slate-800">Toàn bộ lớp học trên hệ thống (<span id="adminAllClassCount">0</span>)</h3>
+          <p class="text-[11px] text-slate-400">Chạm vào bất kỳ lớp nào để xem danh sách học sinh và xuất file Excel</p>
+        </div>
+        <div id="adminAllClassList" class="space-y-2">
+          <p class="text-xs text-slate-400 py-4 text-center">Đang tải dữ liệu lớp...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- MÀN HÌNH 1: DANH SÁCH LỚP -->
     <section id="viewClasses" class="hidden space-y-4">
-      <div class="flex items-center justify-between bg-indigo-50 px-3.5 py-2 rounded-xl text-xs text-indigo-800">
-        <span>Tài khoản: <strong id="userEmailLabel">...</strong></span>
+      <div class="flex items-center justify-between bg-indigo-50 px-3.5 py-2.5 rounded-xl text-xs text-indigo-800 gap-2">
+        <span class="truncate">Tài khoản: <strong id="userEmailLabel">...</strong></span>
+        <button id="btnAdminPanel" onclick="openAdminDashboard()" class="hidden shrink-0 bg-amber-500 text-white font-bold px-2.5 py-1 rounded-lg shadow-sm active:bg-amber-600">
+          👑 Quản trị (<span id="pendingBadgeCount">0</span>)
+        </button>
       </div>
 
       <!-- Khung tạo lớp mới theo 3 đối tượng -->
@@ -143,7 +198,6 @@
           <button onclick="toggleBulkModal(false)" class="text-slate-400 text-base font-bold">✕</button>
         </div>
 
-        <!-- Vùng kéo thả / chọn tệp Excel -->
         <div id="excelDropZone" onclick="document.getElementById('excelImportInput').click()" class="border-2 border-dashed border-indigo-300 bg-indigo-50/60 hover:bg-indigo-50 rounded-2xl p-5 text-center cursor-pointer transition space-y-1.5">
           <div class="text-2xl">📊</div>
           <p class="text-sm font-bold text-indigo-800">Kéo thả file Excel (.xlsx, .xls) vào đây</p>
@@ -154,7 +208,6 @@
           <input type="file" id="excelImportInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelFileSelect(event)" />
         </div>
 
-        <!-- Bảng xem trước dữ liệu đọc từ Excel -->
         <div id="excelPreviewBox" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-2.5">
           <div class="flex items-center justify-between">
             <span id="excelPreviewCount" class="text-xs font-bold text-emerald-800">Tìm thấy 0 dòng hợp lệ</span>
@@ -166,7 +219,6 @@
           </button>
         </div>
 
-        <!-- Nhập nhanh bằng văn bản (tùy chọn phụ) -->
         <details class="pt-1">
           <summary class="text-xs font-semibold text-slate-500 cursor-pointer select-none">Hoặc dán văn bản thủ công (mỗi dòng 1 người)</summary>
           <div class="pt-2 space-y-2">
@@ -296,7 +348,6 @@
       </div>
       <div id="evaluationStudentList" class="space-y-2"></div>
 
-      <!-- Hộp thoại soạn & gửi nhận xét -->
       <div id="evalComposeModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl w-full max-w-md p-5 space-y-3 shadow-xl max-h-[90vh] overflow-y-auto">
           <div class="flex justify-between items-center border-b border-slate-100 pb-2">
@@ -353,6 +404,7 @@
   <script>
     const SUPABASE_URL = 'https://fwdqtyxasairwssddcop.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_7q_LU5zUq2CUwy8sW-cIsw_wUMAFkH-';
+    const ADMIN_EMAIL = 'khai010504@gmail.com';
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     let currentUser = null;
@@ -392,6 +444,10 @@
       }
     };
 
+    function isAdminUser() {
+      return currentUser && currentUser.email && currentUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+    }
+
     async function initAI() {
       const badge = document.getElementById('modelBadge');
       try {
@@ -410,7 +466,6 @@
       }
     }
 
-    // Kích hoạt sự kiện kéo thả tệp Excel vào vùng dropzone
     function setupExcelDragAndDrop() {
       const zone = document.getElementById('excelDropZone');
       if (!zone) return;
@@ -440,7 +495,7 @@
     }
 
     function showSection(sectionId) {
-      ['viewAuth', 'viewClasses', 'viewStudents', 'viewAttendance', 'viewHistory', 'viewEvaluation'].forEach(id => {
+      ['viewAuth', 'viewPendingApproval', 'viewAdminPanel', 'viewClasses', 'viewStudents', 'viewAttendance', 'viewHistory', 'viewEvaluation'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
       document.getElementById(sectionId).classList.remove('hidden');
@@ -449,14 +504,14 @@
     function toggleAuthMode() {
       isSignUpMode = !isSignUpMode;
       document.getElementById('authTitle').textContent = isSignUpMode ? 'Tạo tài khoản giáo viên mới' : 'Đăng nhập tài khoản';
-      document.getElementById('btnAuthSubmit').textContent = isSignUpMode ? 'Đăng ký & Vào ứng dụng' : 'Đăng nhập';
+      document.getElementById('btnAuthSubmit').textContent = isSignUpMode ? 'Đăng ký & Gửi yêu cầu duyệt' : 'Đăng nhập';
       document.getElementById('btnToggleAuth').textContent = isSignUpMode
         ? 'Đã có tài khoản? Quay lại Đăng nhập'
         : 'Chưa có tài khoản? Bấm vào đây để Đăng ký mới';
     }
 
     async function handleAuthSubmit() {
-      const email = document.getElementById('authEmail').value.trim();
+      const email = document.getElementById('authEmail').value.trim().toLowerCase();
       const password = document.getElementById('authPassword').value.trim();
       if (!email || password.length < 6) {
         return alert('Vui lòng nhập đúng Email và mật khẩu tối thiểu 6 ký tự!');
@@ -470,30 +525,72 @@
         if (isSignUpMode) {
           const { data, error } = await db.auth.signUp({ email, password });
           if (error) throw error;
+          if (data.user) {
+            await ensureUserProfile(data.user);
+          }
           if (data.session) {
-            onUserLoggedIn(data.user);
+            await onUserLoggedIn(data.user);
           } else {
-            alert('✅ Đăng ký thành công! Hãy bấm Đăng nhập ngay.');
+            alert('✅ Đăng ký thành công! Hãy bấm Đăng nhập để gửi yêu cầu phê duyệt tới Quản trị viên.');
             toggleAuthMode();
           }
         } else {
           const { data, error } = await db.auth.signInWithPassword({ email, password });
           if (error) throw error;
-          onUserLoggedIn(data.user);
+          await onUserLoggedIn(data.user);
         }
       } catch (err) {
         alert('Lỗi: ' + err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = isSignUpMode ? 'Đăng ký & Vào ứng dụng' : 'Đăng nhập';
+        btn.textContent = isSignUpMode ? 'Đăng ký & Gửi yêu cầu duyệt' : 'Đăng nhập';
       }
     }
 
-    function onUserLoggedIn(user) {
+    async function ensureUserProfile(user) {
+      const isAdm = user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+      const { data: existing } = await db.from('user_profiles').select('*').eq('user_id', user.id).maybeSingle();
+      if (!existing) {
+        await db.from('user_profiles').insert([{
+          user_id: user.id,
+          email: user.email,
+          is_approved: isAdm
+        }]);
+        return isAdm;
+      }
+      return isAdm || existing.is_approved === true;
+    }
+
+    async function onUserLoggedIn(user) {
       currentUser = user;
-      document.getElementById('userEmailLabel').textContent = user.email;
       document.getElementById('btnLogout').classList.remove('hidden');
+
+      const approved = await ensureUserProfile(user);
+      if (!approved) {
+        document.getElementById('pendingEmailText').textContent = user.email;
+        document.getElementById('btnBack').classList.add('hidden');
+        document.getElementById('headerTitle').textContent = 'Chờ Phê Duyệt';
+        showSection('viewPendingApproval');
+        return;
+      }
+
+      document.getElementById('userEmailLabel').textContent = user.email;
+      document.getElementById('btnAdminPanel').classList.toggle('hidden', !isAdminUser());
+      if (isAdminUser()) {
+        refreshPendingBadge();
+      }
       goHome();
+    }
+
+    async function recheckApprovalStatus() {
+      if (!currentUser) return;
+      const approved = await ensureUserProfile(currentUser);
+      if (approved) {
+        alert('✅ Tài khoản của bạn đã được phê duyệt!');
+        onUserLoggedIn(currentUser);
+      } else {
+        alert('⏳ Quản trị viên vẫn chưa phê duyệt tài khoản này. Vui lòng thử lại sau!');
+      }
     }
 
     async function handleLogout() {
@@ -509,10 +606,97 @@
     async function checkSession() {
       const { data: { session } } = await db.auth.getSession();
       if (session && session.user) {
-        onUserLoggedIn(session.user);
+        await onUserLoggedIn(session.user);
       } else {
         showSection('viewAuth');
       }
+    }
+
+    // =========================================================
+    // BẢNG ĐIỀU KHIỂN QUẢN TRỊ VIÊN (ADMIN)
+    // =========================================================
+    async function refreshPendingBadge() {
+      if (!isAdminUser()) return;
+      const { data } = await db.from('user_profiles').select('user_id, is_approved');
+      const pendingCount = (data || []).filter(u => !u.is_approved).length;
+      document.getElementById('pendingBadgeCount').textContent = pendingCount;
+    }
+
+    async function openAdminDashboard() {
+      if (!isAdminUser()) return;
+      document.getElementById('headerTitle').textContent = 'Quản Trị Hệ Thống';
+      document.getElementById('btnBack').classList.remove('hidden');
+      showSection('viewAdminPanel');
+      await loadAdminDashboard();
+    }
+
+    async function loadAdminDashboard() {
+      const userListEl = document.getElementById('adminUserList');
+      const allClassEl = document.getElementById('adminAllClassList');
+
+      const [{ data: profiles }, { data: classesData }] = await Promise.all([
+        db.from('user_profiles').select('*').order('created_at', { ascending: false }),
+        db.from('classes').select('*').order('created_at', { ascending: false })
+      ]);
+
+      const users = profiles || [];
+      const userEmailMap = new Map(users.map(u => [u.user_id, u.email]));
+      document.getElementById('adminUserCount').textContent = users.length;
+      document.getElementById('pendingBadgeCount').textContent = users.filter(u => !u.is_approved).length;
+
+      userListEl.innerHTML = users.map(u => {
+        const isSelf = u.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+        return `
+          <div class="py-3 flex items-center justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-bold text-slate-800 truncate">${u.email}</p>
+              <span class="text-[11px] font-semibold ${u.is_approved ? 'text-emerald-600' : 'text-amber-600'}">
+                ${isSelf ? '👑 Quản trị viên (Bạn)' : (u.is_approved ? '✓ Đã cấp quyền sử dụng' : '⏳ Đang chờ bạn duyệt')}
+              </span>
+            </div>
+            ${isSelf ? '' : `
+              <button onclick="toggleUserApproval('${u.user_id}', ${!u.is_approved})" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold ${u.is_approved ? 'bg-rose-50 text-rose-600' : 'bg-emerald-600 text-white shadow-sm'}">
+                ${u.is_approved ? '🚫 Khóa quyền' : '✅ Duyệt cho dùng'}
+              </button>
+            `}
+          </div>
+        `;
+      }).join('');
+
+      const classes = classesData || [];
+      document.getElementById('adminAllClassCount').textContent = classes.length;
+      if (classes.length === 0) {
+        allClassEl.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">Chưa có lớp học nào trên hệ thống.</p>`;
+        return;
+      }
+
+      allClassEl.innerHTML = classes.map(c => {
+        const ownerEmail = userEmailMap.get(c.user_id) || 'Không rõ người tạo';
+        const cType = c.class_type || 'gvcn';
+        const meta = TYPE_META[cType] || TYPE_META.gvcn;
+        return `
+          <div onclick='openClass(${JSON.stringify(c).replace(/'/g, "&#39;")})' class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2 cursor-pointer active:bg-indigo-50">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${meta.badgeClass}">${meta.badge}</span>
+                <p class="text-sm font-bold text-slate-800 truncate">${c.name}</p>
+              </div>
+              <p class="text-[11px] text-indigo-700 mt-0.5 truncate">Người tạo: ${ownerEmail}</p>
+            </div>
+            <span class="text-xs font-bold text-indigo-600 shrink-0">Xem & Xuất Excel →</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function toggleUserApproval(targetUserId, approveState) {
+      const { error } = await db
+        .from('user_profiles')
+        .update({ is_approved: approveState })
+        .eq('user_id', targetUserId);
+
+      if (error) return alert('Lỗi cập nhật quyền: ' + error.message);
+      await loadAdminDashboard();
     }
 
     function selectNewClassType(type) {
@@ -556,7 +740,13 @@
 
     async function loadClasses() {
       const listEl = document.getElementById('classList');
-      const { data, error } = await db.from('classes').select('*').order('created_at', { ascending: false });
+      // Ở màn hình chính hiển thị các lớp do chính tài khoản đang đăng nhập tạo
+      const { data, error } = await db
+        .from('classes')
+        .select('*')
+        .eq('user_id', currentUser.id)
+        .order('created_at', { ascending: false });
+
       if (error) {
         listEl.innerHTML = `<p class="text-center text-rose-500 py-6 text-sm">Lỗi kết nối dữ liệu: ${error.message}</p>`;
         return;
@@ -701,7 +891,6 @@
             return alert('File Excel không có dữ liệu!');
           }
 
-          // Tự động tìm dòng tiêu đề (dòng chứa chữ "họ và tên" / "tên" / "mã sinh viên")
           let headerRowIdx = -1;
           for (let r = 0; r < Math.min(15, rawRows.length); r++) {
             const normCells = rawRows[r].map(normalizeHeader);
@@ -720,7 +909,6 @@
 
           const headers = rawRows[headerRowIdx].map(normalizeHeader);
 
-          // Xác định vị trí từng cột cần lấy (bỏ qua toàn bộ các cột thừa khác)
           let idxFullName = -1, idxLastName = -1, idxFirstName = -1;
           let idxDob = -1, idxClass = -1, idxParent = -1, idxEmail = -1, idxCode = -1;
 
@@ -767,14 +955,13 @@
               fullName = String(cells[idxFirstName] || '').trim();
             }
 
-            // Bỏ qua dòng trống hoặc dòng tổng kết cuối bảng
             if (!fullName || fullName.toLowerCase().startsWith('tổng') || fullName.toLowerCase().startsWith('danh sách')) {
               continue;
             }
 
             extracted.push({
               class_id: currentClass.id,
-              user_id: currentUser.id,
+              user_id: currentClass.user_id,
               name: fullName,
               dob: idxDob !== -1 ? formatExcelDateCell(cells[idxDob]) : '',
               sub_class: idxClass !== -1 ? String(cells[idxClass] || '').trim() : '',
@@ -840,7 +1027,6 @@
       loadStudents();
     }
 
-    // Nhập hàng loạt bằng văn bản thủ công
     async function addBulkStudents() {
       const text = document.getElementById('bulkNames').value;
       const lines = text.split('\n').map(s => s.trim()).filter(Boolean);
@@ -852,7 +1038,7 @@
         if (cType === 'clb') {
           return {
             class_id: currentClass.id,
-            user_id: currentUser.id,
+            user_id: currentClass.user_id,
             name: parts[0] || '',
             sub_class: parts[1] || '',
             parent_name: parts[2] || '',
@@ -861,7 +1047,7 @@
         } else if (cType === 'uni') {
           return {
             class_id: currentClass.id,
-            user_id: currentUser.id,
+            user_id: currentClass.user_id,
             name: parts[0] || '',
             student_code: parts[1] || '',
             sub_class: parts[2] || '',
@@ -870,7 +1056,7 @@
         } else {
           return {
             class_id: currentClass.id,
-            user_id: currentUser.id,
+            user_id: currentClass.user_id,
             name: parts[0] || '',
             dob: parts[1] || '',
             parent_name: parts[2] || '',
@@ -1263,7 +1449,7 @@
       const records = students.map(st => ({
         class_id: currentClass.id,
         student_id: st.id,
-        user_id: currentUser.id,
+        user_id: currentClass.user_id,
         date: today,
         status: presentSet.has(st.id) ? 'present' : 'absent'
       }));
