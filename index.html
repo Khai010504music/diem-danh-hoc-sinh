@@ -26,14 +26,55 @@
       </button>
       <h1 id="headerTitle" class="text-lg font-bold tracking-tight">Điểm Danh Lớp Học</h1>
     </div>
-    <span id="modelBadge" class="text-xs bg-amber-400 text-slate-900 font-semibold px-2.5 py-1 rounded-full">Đang tải AI...</span>
+    <div class="flex items-center gap-2">
+      <span id="modelBadge" class="text-xs bg-amber-400 text-slate-900 font-semibold px-2.5 py-1 rounded-full">Đang tải AI...</span>
+      <button id="btnLogout" onclick="handleLogout()" class="hidden text-xs bg-indigo-800 hover:bg-indigo-900 text-white font-semibold px-2.5 py-1 rounded-lg">
+        Thoát
+      </button>
+    </div>
   </header>
 
   <!-- Main Content -->
   <main class="flex-1 p-4 max-w-lg w-full mx-auto safe-bottom">
 
+    <!-- MÀN HÌNH 0: ĐĂNG NHẬP / ĐĂNG KÝ TÀI KHOẢN -->
+    <section id="viewAuth" class="space-y-4 pt-4">
+      <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+        <div class="text-center space-y-1">
+          <div class="w-14 h-14 bg-indigo-100 text-indigo-600 rounded-2xl flex items-center justify-center text-2xl mx-auto mb-2">🎓</div>
+          <h2 id="authTitle" class="text-xl font-bold text-slate-800">Đăng nhập tài khoản</h2>
+          <p id="authSubtitle" class="text-xs text-slate-500">Mỗi giáo viên sử dụng tài khoản riêng để quản lý lớp học của mình</p>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Email đăng nhập</label>
+            <input id="authEmail" type="email" placeholder="giaovien@gmail.com" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Mật khẩu (tối thiểu 6 ký tự)</label>
+            <input id="authPassword" type="password" placeholder="••••••" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <button id="btnAuthSubmit" onclick="handleAuthSubmit()" class="w-full bg-indigo-600 text-white font-bold py-3 rounded-xl text-sm shadow-sm active:bg-indigo-700">
+          Đăng nhập
+        </button>
+
+        <div class="text-center pt-2 border-t border-slate-100">
+          <button id="btnToggleAuth" onclick="toggleAuthMode()" class="text-xs font-semibold text-indigo-600">
+            Chưa có tài khoản? Bấm vào đây để Đăng ký mới
+          </button>
+        </div>
+      </div>
+    </section>
+
     <!-- MÀN HÌNH 1: DANH SÁCH LỚP -->
-    <section id="viewClasses" class="space-y-4">
+    <section id="viewClasses" class="hidden space-y-4">
+      <div class="flex items-center justify-between bg-indigo-50 px-3.5 py-2 rounded-xl text-xs text-indigo-800">
+        <span>Tài khoản: <strong id="userEmailLabel">...</strong></span>
+      </div>
+
       <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
         <label class="block text-sm font-semibold text-slate-700 mb-2">Thêm lớp học mới</label>
         <div class="flex gap-2">
@@ -45,7 +86,7 @@
       </div>
 
       <div>
-        <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2.5">Danh sách các lớp</h2>
+        <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2.5">Danh sách các lớp của bạn</h2>
         <div id="classList" class="space-y-2.5">
           <p class="text-center text-slate-400 py-8 text-sm">Đang tải danh sách lớp...</p>
         </div>
@@ -86,14 +127,13 @@
         <div id="studentList" class="space-y-2"></div>
       </div>
 
-      <!-- Input ẩn để chụp/chọn ảnh đăng ký khuôn mặt cho từng em -->
       <input type="file" id="faceRegisterInput" accept="image/*" class="hidden" onchange="handleFaceRegister(event)" />
     </section>
 
     <!-- MÀN HÌNH 3: CHỤP ẢNH ĐIỂM DANH & CHỐT DANH SÁCH -->
     <section id="viewAttendance" class="hidden space-y-4">
       <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 text-center space-y-3">
-        <p class="text-sm text-slate-600">Chụp ảnh cả lớp hoặc chọn ảnh từ thư viện iPhone để AI tự động nhận diện khuôn mặt:</p>
+        <p class="text-sm text-slate-600">Chụp ảnh cả lớp hoặc chọn ảnh từ thư viện điện thoại để AI tự động nhận diện khuôn mặt:</p>
         <label class="block w-full bg-indigo-600 text-white font-bold py-3.5 px-4 rounded-2xl cursor-pointer active:bg-indigo-700 shadow-sm">
           📷 Chụp / Chọn ảnh lớp học
           <input type="file" id="attendancePhotoInput" accept="image/*" class="hidden" onchange="processAttendancePhoto(event)" />
@@ -101,14 +141,12 @@
         <p class="text-xs text-slate-400">Mẹo: Lớp đông có thể chụp 2–3 góc bàn khác nhau, máy sẽ tự cộng dồn danh sách có mặt.</p>
       </div>
 
-      <!-- Khung hiển thị ảnh và khung xanh nhận diện -->
       <div id="canvasWrapper" class="hidden relative bg-black rounded-2xl overflow-hidden shadow">
         <canvas id="resultCanvas" class="w-full h-auto block"></canvas>
       </div>
 
       <div id="scanStatus" class="hidden text-center text-sm font-medium text-indigo-600 py-2"></div>
 
-      <!-- Bảng chốt Có mặt / Vắng mặt -->
       <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
         <div class="flex justify-between items-center border-b border-slate-100 pb-2">
           <span class="font-bold text-slate-800">Kết quả điểm danh hôm nay</span>
@@ -138,6 +176,8 @@
     const SUPABASE_KEY = 'sb_publishable_7q_LU5zUq2CUwy8sW-cIsw_wUMAFkH-';
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+    let currentUser = null;
+    let isSignUpMode = false;
     let currentClass = null;
     let students = [];
     let presentSet = new Set();
@@ -165,10 +205,79 @@
     }
 
     function showSection(sectionId) {
-      ['viewClasses', 'viewStudents', 'viewAttendance', 'viewHistory'].forEach(id => {
+      ['viewAuth', 'viewClasses', 'viewStudents', 'viewAttendance', 'viewHistory'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
       document.getElementById(sectionId).classList.remove('hidden');
+    }
+
+    function toggleAuthMode() {
+      isSignUpMode = !isSignUpMode;
+      document.getElementById('authTitle').textContent = isSignUpMode ? 'Tạo tài khoản giáo viên mới' : 'Đăng nhập tài khoản';
+      document.getElementById('btnAuthSubmit').textContent = isSignUpMode ? 'Đăng ký & Vào ứng dụng' : 'Đăng nhập';
+      document.getElementById('btnToggleAuth').textContent = isSignUpMode
+        ? 'Đã có tài khoản? Quay lại Đăng nhập'
+        : 'Chưa có tài khoản? Bấm vào đây để Đăng ký mới';
+    }
+
+    async function handleAuthSubmit() {
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value.trim();
+      if (!email || password.length < 6) {
+        return alert('Vui lòng nhập đúng Email và mật khẩu tối thiểu 6 ký tự!');
+      }
+
+      const btn = document.getElementById('btnAuthSubmit');
+      btn.disabled = true;
+      btn.textContent = 'Đang xử lý...';
+
+      try {
+        if (isSignUpMode) {
+          const { data, error } = await db.auth.signUp({ email, password });
+          if (error) throw error;
+          if (data.session) {
+            onUserLoggedIn(data.user);
+          } else {
+            alert('✅ Đăng ký thành công! Hãy bấm Đăng nhập ngay.');
+            toggleAuthMode();
+          }
+        } else {
+          const { data, error } = await db.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          onUserLoggedIn(data.user);
+        }
+      } catch (err) {
+        alert('Lỗi: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = isSignUpMode ? 'Đăng ký & Vào ứng dụng' : 'Đăng nhập';
+      }
+    }
+
+    function onUserLoggedIn(user) {
+      currentUser = user;
+      document.getElementById('userEmailLabel').textContent = user.email;
+      document.getElementById('btnLogout').classList.remove('hidden');
+      goHome();
+    }
+
+    async function handleLogout() {
+      await db.auth.signOut();
+      currentUser = null;
+      currentClass = null;
+      document.getElementById('btnLogout').classList.add('hidden');
+      document.getElementById('btnBack').classList.add('hidden');
+      document.getElementById('headerTitle').textContent = 'Điểm Danh Lớp Học';
+      showSection('viewAuth');
+    }
+
+    async function checkSession() {
+      const { data: { session } } = await db.auth.getSession();
+      if (session && session.user) {
+        onUserLoggedIn(session.user);
+      } else {
+        showSection('viewAuth');
+      }
     }
 
     function goHome() {
@@ -192,7 +301,7 @@
         return;
       }
       if (!data || data.length === 0) {
-        listEl.innerHTML = `<p class="text-center text-slate-400 py-8 text-sm">Chưa có lớp nào. Hãy nhập tên lớp ở ô phía trên!</p>`;
+        listEl.innerHTML = `<p class="text-center text-slate-400 py-8 text-sm">Bạn chưa có lớp nào. Hãy nhập tên lớp ở ô phía trên!</p>`;
         return;
       }
       listEl.innerHTML = data.map(c => `
@@ -210,7 +319,7 @@
       const input = document.getElementById('inputClassName');
       const name = input.value.trim();
       if (!name) return alert('Vui lòng nhập tên lớp học!');
-      const { error } = await db.from('classes').insert([{ name }]);
+      const { error } = await db.from('classes').insert([{ name, user_id: currentUser.id }]);
       if (error) return alert('Lỗi thêm lớp: ' + error.message);
       input.value = '';
       loadClasses();
@@ -232,7 +341,7 @@
       const text = document.getElementById('bulkNames').value;
       const names = text.split('\n').map(s => s.trim()).filter(Boolean);
       if (names.length === 0) return alert('Vui lòng nhập ít nhất 1 tên học sinh!');
-      const rows = names.map(name => ({ class_id: currentClass.id, name }));
+      const rows = names.map(name => ({ class_id: currentClass.id, name, user_id: currentUser.id }));
       const { error } = await db.from('students').insert(rows);
       if (error) return alert('Lỗi thêm học sinh: ' + error.message);
       document.getElementById('bulkNames').value = '';
@@ -409,6 +518,7 @@
       const records = students.map(st => ({
         class_id: currentClass.id,
         student_id: st.id,
+        user_id: currentUser.id,
         date: today,
         status: presentSet.has(st.id) ? 'present' : 'absent'
       }));
@@ -458,7 +568,7 @@
     }
 
     initAI();
-    loadClasses();
+    checkSession();
   </script>
 </body>
 </html>
