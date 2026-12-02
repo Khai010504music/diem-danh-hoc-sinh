@@ -125,8 +125,8 @@
         <button onclick="openAttendanceMode()" class="col-span-2 bg-emerald-600 text-white font-bold py-3.5 px-4 rounded-2xl shadow-sm active:bg-emerald-700 flex items-center justify-center gap-2 text-base">
           📸 Bắt đầu Điểm danh bằng Ảnh
         </button>
-        <button onclick="toggleBulkModal(true)" class="bg-white border border-slate-200 text-slate-700 font-semibold py-2.5 px-3 rounded-xl text-xs active:bg-slate-100">
-          + Nhập danh sách
+        <button onclick="toggleBulkModal(true)" class="bg-white border border-indigo-200 text-indigo-700 font-bold py-2.5 px-3 rounded-xl text-xs active:bg-indigo-50">
+          📂 Kéo thả Excel / Nhập DS
         </button>
         <button onclick="openHistoryMode()" class="bg-white border border-slate-200 text-slate-700 font-semibold py-2.5 px-3 rounded-xl text-xs active:bg-slate-100">
           📋 Lịch sử & Xuất Excel
@@ -136,17 +136,47 @@
         </button>
       </div>
 
-      <!-- Khung nhập hàng loạt tùy biến theo loại lớp -->
-      <div id="bulkBox" class="hidden bg-white p-4 rounded-2xl shadow-sm border border-indigo-100 space-y-3">
-        <div class="flex justify-between items-center">
-          <span class="text-sm font-bold text-indigo-700">Nhập danh sách hàng loạt</span>
-          <button onclick="toggleBulkModal(false)" class="text-slate-400 text-sm">✕</button>
+      <!-- Khung Kéo thả file Excel & Nhập hàng loạt -->
+      <div id="bulkBox" class="hidden bg-white p-4 rounded-2xl shadow-sm border border-indigo-200 space-y-3">
+        <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+          <span class="text-sm font-bold text-indigo-700">Nhập danh sách từ file Excel hoặc gõ tay</span>
+          <button onclick="toggleBulkModal(false)" class="text-slate-400 text-base font-bold">✕</button>
         </div>
-        <div id="bulkGuideText" class="text-xs text-slate-500 leading-relaxed"></div>
-        <textarea id="bulkNames" rows="5" class="w-full border border-slate-300 rounded-xl p-3 text-xs focus:outline-none focus:border-indigo-500"></textarea>
-        <button onclick="addBulkStudents()" class="w-full bg-indigo-600 text-white font-semibold py-2.5 rounded-xl text-sm active:bg-indigo-700">
-          Lưu danh sách vào lớp
-        </button>
+
+        <!-- Vùng kéo thả / chọn tệp Excel -->
+        <div id="excelDropZone" onclick="document.getElementById('excelImportInput').click()" class="border-2 border-dashed border-indigo-300 bg-indigo-50/60 hover:bg-indigo-50 rounded-2xl p-5 text-center cursor-pointer transition space-y-1.5">
+          <div class="text-2xl">📊</div>
+          <p class="text-sm font-bold text-indigo-800">Kéo thả file Excel (.xlsx, .xls) vào đây</p>
+          <p class="text-xs text-slate-500">hoặc chạm để chọn tệp từ điện thoại / máy tính</p>
+          <p class="text-[11px] text-emerald-700 font-medium pt-1">
+            Tự động lọc lấy: Họ và tên, Ngày sinh, Lớp, Bố/Mẹ, Email, Mã SV (bỏ qua các cột thừa khác)
+          </p>
+          <input type="file" id="excelImportInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelFileSelect(event)" />
+        </div>
+
+        <!-- Bảng xem trước dữ liệu đọc từ Excel -->
+        <div id="excelPreviewBox" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span id="excelPreviewCount" class="text-xs font-bold text-emerald-800">Tìm thấy 0 dòng hợp lệ</span>
+            <button onclick="clearExcelPreview()" class="text-xs text-rose-600 font-semibold">Xóa tệp</button>
+          </div>
+          <div id="excelPreviewList" class="max-h-44 overflow-y-auto bg-white rounded-lg p-2 divide-y divide-slate-100 text-xs"></div>
+          <button onclick="confirmImportExcelRows()" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-sm shadow-sm active:bg-emerald-700">
+            ✅ Xác nhận thêm vào lớp
+          </button>
+        </div>
+
+        <!-- Nhập nhanh bằng văn bản (tùy chọn phụ) -->
+        <details class="pt-1">
+          <summary class="text-xs font-semibold text-slate-500 cursor-pointer select-none">Hoặc dán văn bản thủ công (mỗi dòng 1 người)</summary>
+          <div class="pt-2 space-y-2">
+            <div id="bulkGuideText" class="text-[11px] text-slate-500 leading-relaxed"></div>
+            <textarea id="bulkNames" rows="4" class="w-full border border-slate-300 rounded-xl p-2.5 text-xs focus:outline-none focus:border-indigo-500"></textarea>
+            <button onclick="addBulkStudents()" class="w-full bg-indigo-600 text-white font-semibold py-2 rounded-xl text-xs active:bg-indigo-700">
+              Lưu danh sách văn bản
+            </button>
+          </div>
+        </details>
       </div>
 
       <!-- Hộp thoại Sửa thông tin chi tiết -->
@@ -240,7 +270,6 @@
 
     <!-- MÀN HÌNH 4: LỊCH SỬ ĐIỂM DANH & XUẤT EXCEL -->
     <section id="viewHistory" class="hidden space-y-3">
-      <!-- Khối Xuất Excel -->
       <div class="bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200 space-y-3">
         <div id="monthPickerRow" class="flex items-center justify-between">
           <span class="text-sm font-bold text-emerald-900">Chọn tháng xuất Excel:</span>
@@ -252,7 +281,6 @@
         <p id="excelExportNote" class="text-[11px] text-emerald-800 leading-tight"></p>
       </div>
 
-      <!-- Khối Xem chi tiết từng ngày -->
       <div class="bg-white p-3.5 rounded-2xl border border-slate-100 flex items-center justify-between">
         <span class="text-sm font-semibold text-slate-700">Xem nhanh theo ngày:</span>
         <input type="date" id="historyDateInput" onchange="loadHistory()" class="border border-slate-300 rounded-xl px-3 py-1.5 text-sm" />
@@ -279,13 +307,11 @@
             <button onclick="closeEvalModal()" class="text-slate-400 text-lg font-bold">✕</button>
           </div>
 
-          <!-- Email phụ huynh (có thể nhập bổ sung ngay tại đây nếu chưa có) -->
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Email phụ huynh nhận thư *</label>
             <input id="evalEmailInput" type="email" placeholder="Nhập email phụ huynh..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
           </div>
 
-          <!-- Mẫu câu nhận xét nhanh -->
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1.5">Chọn nhanh mẫu nhận xét (bấm để chèn):</label>
             <div class="flex flex-wrap gap-1.5">
@@ -340,6 +366,7 @@
     let registeringStudentId = null;
     let editingStudentId = null;
     let evaluatingStudentId = null;
+    let parsedExcelRows = [];
     let modelsLoaded = false;
 
     const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
@@ -381,6 +408,35 @@
         badge.textContent = 'Lỗi tải AI';
         badge.className = 'text-xs bg-rose-500 text-white font-semibold px-2.5 py-1 rounded-full';
       }
+    }
+
+    // Kích hoạt sự kiện kéo thả tệp Excel vào vùng dropzone
+    function setupExcelDragAndDrop() {
+      const zone = document.getElementById('excelDropZone');
+      if (!zone) return;
+
+      ['dragenter', 'dragover'].forEach(evtName => {
+        zone.addEventListener(evtName, e => {
+          e.preventDefault();
+          e.stopPropagation();
+          zone.classList.add('border-indigo-600', 'bg-indigo-100/80');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(evtName => {
+        zone.addEventListener(evtName, e => {
+          e.preventDefault();
+          e.stopPropagation();
+          zone.classList.remove('border-indigo-600', 'bg-indigo-100/80');
+        });
+      });
+
+      zone.addEventListener('drop', e => {
+        const files = e.dataTransfer?.files;
+        if (files && files.length > 0) {
+          processImportedExcelFile(files[0]);
+        }
+      });
     }
 
     function showSection(sectionId) {
@@ -574,21 +630,20 @@
       const cType = cls.class_type || 'gvcn';
       document.getElementById('headerTitle').textContent = cls.name;
       document.getElementById('btnBack').classList.remove('hidden');
-
-      // Chỉ hiển thị nút Đánh giá & Gửi Email phụ huynh ở lớp GVCN
       document.getElementById('btnOpenEvaluation').classList.toggle('hidden', cType !== 'gvcn');
+      clearExcelPreview();
 
       const guideEl = document.getElementById('bulkGuideText');
       const bulkArea = document.getElementById('bulkNames');
       if (cType === 'clb') {
-        guideEl.innerHTML = `Nhập mỗi dòng 1 học sinh theo mẫu:<br/><code class="bg-slate-100 px-1.5 py-0.5 rounded text-indigo-700">Tên HS | Lớp (VD: 2A1) | Tên bố/mẹ | SĐT | Ghi chú</code>`;
-        bulkArea.placeholder = "Nguyễn Văn An | 2A1 | Nguyễn Văn Hùng | 0912345678 | Đàn Piano\nTrần Thị Bình | 3B2 | Lê Thị Hoa | 0987654321 |";
+        guideEl.innerHTML = `Mẫu: <code class="bg-slate-100 px-1 rounded text-indigo-700">Tên HS | Lớp (VD: 2A1) | Tên bố/mẹ | Email</code>`;
+        bulkArea.placeholder = "Nguyễn Văn An | 2A1 | Nguyễn Văn Hùng | hung@gmail.com\nTrần Thị Bình | 3B2 | Lê Thị Hoa |";
       } else if (cType === 'uni') {
-        guideEl.innerHTML = `Nhập mỗi dòng 1 sinh viên theo mẫu:<br/><code class="bg-slate-100 px-1.5 py-0.5 rounded text-indigo-700">Họ tên SV | Mã SV | Lớp (VD: K17A) | SĐT | Ghi chú</code>`;
-        bulkArea.placeholder = "Nguyễn Văn An | 22510101 | K17A | 0912345678 | Nhóm 1\nTrần Thị Bình | 22510205 | K17B | 0987654321 |";
+        guideEl.innerHTML = `Mẫu: <code class="bg-slate-100 px-1 rounded text-indigo-700">Họ tên SV | Mã SV | Lớp (VD: K17A) | Email</code>`;
+        bulkArea.placeholder = "Nguyễn Văn An | 22510101 | K17A | an@gmail.com\nTrần Thị Bình | 22510205 | K17B |";
       } else {
-        guideEl.innerHTML = `Nhập mỗi dòng 1 học sinh theo mẫu:<br/><code class="bg-slate-100 px-1.5 py-0.5 rounded text-indigo-700">Tên HS | Ngày sinh | Tên bố/mẹ | SĐT | Email PH | Ghi chú</code>`;
-        bulkArea.placeholder = "Nguyễn Văn An | 12/05/2018 | Nguyễn Văn Hùng | 0912345678 | hung@gmail.com | Bán trú\nTrần Thị Bình | 20/08/2018 | Lê Thị Hoa | 0987654321 | hoa@gmail.com |";
+        guideEl.innerHTML = `Mẫu: <code class="bg-slate-100 px-1 rounded text-indigo-700">Tên HS | Ngày sinh | Tên bố/mẹ | Email PH</code>`;
+        bulkArea.placeholder = "Nguyễn Văn An | 12/05/2018 | Nguyễn Văn Hùng | hung@gmail.com\nTrần Thị Bình | 20/08/2018 | Lê Thị Hoa | hoa@gmail.com";
       }
 
       showSection('viewStudents');
@@ -597,8 +652,195 @@
 
     function toggleBulkModal(show) {
       document.getElementById('bulkBox').classList.toggle('hidden', !show);
+      if (!show) clearExcelPreview();
     }
 
+    // =========================================================
+    // ĐỌC & LỌC CHỌN 6 TRƯỜNG TỪ FILE EXCEL KÉO THẢ / TẢI LÊN
+    // =========================================================
+    function normalizeHeader(str) {
+      return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd')
+        .replace(/[^a-z0-9]/g, '');
+    }
+
+    function formatExcelDateCell(val) {
+      if (val === null || val === undefined || val === '') return '';
+      if (typeof val === 'number' && val > 1000 && val < 90000) {
+        const utcDays = Math.floor(val - 25569);
+        const dateObj = new Date(utcDays * 86400 * 1000);
+        if (!isNaN(dateObj.getTime())) {
+          const d = String(dateObj.getUTCDate()).padStart(2, '0');
+          const m = String(dateObj.getUTCMonth() + 1).padStart(2, '0');
+          const y = dateObj.getUTCFullYear();
+          return `${d}/${m}/${y}`;
+        }
+      }
+      return String(val).trim();
+    }
+
+    function handleExcelFileSelect(event) {
+      const file = event.target.files[0];
+      if (file) processImportedExcelFile(file);
+      event.target.value = '';
+    }
+
+    function processImportedExcelFile(file) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rawRows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+
+          if (!rawRows || rawRows.length < 2) {
+            return alert('File Excel không có dữ liệu!');
+          }
+
+          // Tự động tìm dòng tiêu đề (dòng chứa chữ "họ và tên" / "tên" / "mã sinh viên")
+          let headerRowIdx = -1;
+          for (let r = 0; r < Math.min(15, rawRows.length); r++) {
+            const normCells = rawRows[r].map(normalizeHeader);
+            const hasNameCol = normCells.some(c =>
+              c.includes('hovaten') || c === 'hoten' || c === 'tenhocsinh' || c === 'tensinhvien' || c === 'ten' || c === 'name'
+            );
+            if (hasNameCol) {
+              headerRowIdx = r;
+              break;
+            }
+          }
+
+          if (headerRowIdx === -1) {
+            return alert('Không tìm thấy cột "Họ và tên" trong file Excel! Vui lòng kiểm tra lại dòng tiêu đề của bảng.');
+          }
+
+          const headers = rawRows[headerRowIdx].map(normalizeHeader);
+
+          // Xác định vị trí từng cột cần lấy (bỏ qua toàn bộ các cột thừa khác)
+          let idxFullName = -1, idxLastName = -1, idxFirstName = -1;
+          let idxDob = -1, idxClass = -1, idxParent = -1, idxEmail = -1, idxCode = -1;
+
+          headers.forEach((h, i) => {
+            if (!h) return;
+            if (idxFullName === -1 && (h.includes('hovaten') || h === 'hoten' || h === 'tenhocsinh' || h === 'tensinhvien' || h === 'fullname')) {
+              idxFullName = i;
+            } else if (idxLastName === -1 && (h === 'ho' || h === 'hodem' || h === 'holot')) {
+              idxLastName = i;
+            } else if (idxFirstName === -1 && (h === 'ten' || h === 'name')) {
+              idxFirstName = i;
+            }
+
+            if (idxDob === -1 && (h.includes('ngaysinh') || h.includes('ngaythangnamsinh') || h === 'namsinh' || h === 'dob')) {
+              idxDob = i;
+            }
+            if (idxCode === -1 && (h.includes('masinhvien') || h.includes('masv') || h === 'msv' || h.includes('mahocsinh') || h === 'mahs')) {
+              idxCode = i;
+            }
+            if (idxClass === -1 && (h === 'lop' || h === 'lopgoc' || h === 'lophanhchinh' || h === 'tenlop' || h === 'class')) {
+              idxClass = i;
+            }
+            if (idxParent === -1 && (h.includes('bome') || h.includes('phuhuynh') || h.includes('hotenbo') || h.includes('hotenme') || h.includes('tenbo') || h.includes('tenme'))) {
+              idxParent = i;
+            }
+            if (idxEmail === -1 && (h.includes('email') || h.includes('gmail') || h === 'mail')) {
+              idxEmail = i;
+            }
+          });
+
+          const extracted = [];
+          for (let r = headerRowIdx + 1; r < rawRows.length; r++) {
+            const cells = rawRows[r];
+            if (!cells || cells.length === 0) continue;
+
+            let fullName = '';
+            if (idxFullName !== -1) {
+              fullName = String(cells[idxFullName] || '').trim();
+            } else if (idxLastName !== -1 || idxFirstName !== -1) {
+              const ho = idxLastName !== -1 ? String(cells[idxLastName] || '').trim() : '';
+              const ten = idxFirstName !== -1 ? String(cells[idxFirstName] || '').trim() : '';
+              fullName = `${ho} ${ten}`.trim();
+            } else if (idxFirstName !== -1) {
+              fullName = String(cells[idxFirstName] || '').trim();
+            }
+
+            // Bỏ qua dòng trống hoặc dòng tổng kết cuối bảng
+            if (!fullName || fullName.toLowerCase().startsWith('tổng') || fullName.toLowerCase().startsWith('danh sách')) {
+              continue;
+            }
+
+            extracted.push({
+              class_id: currentClass.id,
+              user_id: currentUser.id,
+              name: fullName,
+              dob: idxDob !== -1 ? formatExcelDateCell(cells[idxDob]) : '',
+              sub_class: idxClass !== -1 ? String(cells[idxClass] || '').trim() : '',
+              parent_name: idxParent !== -1 ? String(cells[idxParent] || '').trim() : '',
+              parent_email: idxEmail !== -1 ? String(cells[idxEmail] || '').trim() : '',
+              student_code: idxCode !== -1 ? String(cells[idxCode] || '').trim() : ''
+            });
+          }
+
+          if (extracted.length === 0) {
+            return alert('Không đọc được dòng học sinh/sinh viên nào từ tệp này!');
+          }
+
+          parsedExcelRows = extracted;
+          renderExcelPreview();
+        } catch (err) {
+          alert('Lỗi đọc file Excel: ' + err.message);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function renderExcelPreview() {
+      const box = document.getElementById('excelPreviewBox');
+      const countEl = document.getElementById('excelPreviewCount');
+      const listEl = document.getElementById('excelPreviewList');
+
+      box.classList.remove('hidden');
+      countEl.textContent = `Đã lọc được ${parsedExcelRows.length} người hợp lệ:`;
+
+      listEl.innerHTML = parsedExcelRows.map((item, i) => {
+        const details = [
+          item.student_code ? `MSV: ${item.student_code}` : '',
+          item.sub_class ? `Lớp: ${item.sub_class}` : '',
+          item.dob ? `NS: ${item.dob}` : '',
+          item.parent_name ? `PH: ${item.parent_name}` : '',
+          item.parent_email ? `Email: ${item.parent_email}` : ''
+        ].filter(Boolean).join(' • ');
+
+        return `
+          <div class="py-1.5">
+            <p class="font-semibold text-slate-800">${i + 1}. ${item.name}</p>
+            ${details ? `<p class="text-[11px] text-slate-500">${details}</p>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function clearExcelPreview() {
+      parsedExcelRows = [];
+      const box = document.getElementById('excelPreviewBox');
+      if (box) box.classList.add('hidden');
+    }
+
+    async function confirmImportExcelRows() {
+      if (parsedExcelRows.length === 0) return;
+      const { error } = await db.from('students').insert(parsedExcelRows);
+      if (error) return alert('Lỗi lưu dữ liệu từ Excel: ' + error.message);
+
+      alert(`✅ Đã thêm thành công ${parsedExcelRows.length} người vào lớp!`);
+      clearExcelPreview();
+      toggleBulkModal(false);
+      loadStudents();
+    }
+
+    // Nhập hàng loạt bằng văn bản thủ công
     async function addBulkStudents() {
       const text = document.getElementById('bulkNames').value;
       const lines = text.split('\n').map(s => s.trim()).filter(Boolean);
@@ -614,8 +856,7 @@
             name: parts[0] || '',
             sub_class: parts[1] || '',
             parent_name: parts[2] || '',
-            phone: parts[3] || '',
-            note: parts[4] || ''
+            parent_email: parts[3] || ''
           };
         } else if (cType === 'uni') {
           return {
@@ -624,8 +865,7 @@
             name: parts[0] || '',
             student_code: parts[1] || '',
             sub_class: parts[2] || '',
-            phone: parts[3] || '',
-            note: parts[4] || ''
+            parent_email: parts[3] || ''
           };
         } else {
           return {
@@ -634,9 +874,7 @@
             name: parts[0] || '',
             dob: parts[1] || '',
             parent_name: parts[2] || '',
-            phone: parts[3] || '',
-            parent_email: parts[4] || '',
-            note: parts[5] || ''
+            parent_email: parts[3] || ''
           };
         }
       }).filter(r => r.name);
@@ -671,7 +909,7 @@
       students = data || [];
       document.getElementById('studentCount').textContent = students.length;
       if (students.length === 0) {
-        listEl.innerHTML = `<p class="text-center text-slate-400 py-6 text-sm">Chưa có dữ liệu. Bấm "+ Nhập danh sách" ở trên.</p>`;
+        listEl.innerHTML = `<p class="text-center text-slate-400 py-6 text-sm">Chưa có dữ liệu. Bấm "📂 Kéo thả Excel / Nhập DS" ở trên.</p>`;
         return;
       }
 
@@ -680,11 +918,11 @@
         const hasFace = st.face_descriptor && st.face_descriptor.length > 0;
         let subInfo = '';
         if (cType === 'clb') {
-          subInfo = [st.sub_class ? `Lớp: ${st.sub_class}` : '', st.parent_name, st.phone].filter(Boolean).join(' • ');
+          subInfo = [st.sub_class ? `Lớp: ${st.sub_class}` : '', st.parent_name, st.parent_email].filter(Boolean).join(' • ');
         } else if (cType === 'uni') {
-          subInfo = [st.student_code ? `MSV: ${st.student_code}` : '', st.sub_class ? `Lớp: ${st.sub_class}` : '', st.phone].filter(Boolean).join(' • ');
+          subInfo = [st.student_code ? `MSV: ${st.student_code}` : '', st.sub_class ? `Lớp: ${st.sub_class}` : '', st.parent_email].filter(Boolean).join(' • ');
         } else {
-          subInfo = [st.dob, st.parent_name, st.phone, st.parent_email].filter(Boolean).join(' • ');
+          subInfo = [st.dob, st.parent_name, st.parent_email].filter(Boolean).join(' • ');
         }
 
         return `
@@ -725,7 +963,7 @@
       document.getElementById('fieldEditSubClass').classList.toggle('hidden', cType === 'gvcn');
       document.getElementById('fieldEditDob').classList.toggle('hidden', cType === 'uni');
       document.getElementById('fieldEditParent').classList.toggle('hidden', cType === 'uni');
-      document.getElementById('fieldEditEmail').classList.toggle('hidden', cType !== 'gvcn');
+      document.getElementById('fieldEditEmail').classList.remove('hidden');
 
       document.getElementById('lblEditSubClass').textContent = cType === 'uni'
         ? 'Lớp hành chính (VD: K17A, K17B)'
@@ -779,7 +1017,7 @@
     }
 
     // ==========================================
-    // TÍNH NĂNG ĐÁNH GIÁ & GỬI EMAIL PHỤ HUYNH
+    // ĐÁNH GIÁ & GỬI EMAIL PHỤ HUYNH (GVCN)
     // ==========================================
     function openEvaluationMode() {
       if (students.length === 0) return alert('Lớp chưa có học sinh!');
@@ -848,7 +1086,6 @@
         return alert('Vui lòng nhập nội dung nhận xét học sinh!');
       }
 
-      // Lưu lại email phụ huynh và nội dung nhận xét gần nhất lên Supabase
       const { error } = await db.from('students').update({
         parent_email: parentEmail,
         last_evaluation: evalText
@@ -861,7 +1098,6 @@
       renderEvaluationList();
       closeEvalModal();
 
-      // Tạo tiêu đề & nội dung thư chuẩn mực mở trình Mail/Gmail trên thiết bị
       const now = new Date();
       const dateStr = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
       const parentGreeting = st.parent_name ? `Kính gửi phụ huynh ${st.parent_name},` : `Kính gửi quý phụ huynh em ${st.name},`;
@@ -1274,6 +1510,7 @@
       XLSX.writeFile(workbook, `DiemDanh_${safeClassName}.xlsx`);
     }
 
+    setupExcelDragAndDrop();
     initAI();
     checkSession();
   </script>
