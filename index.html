@@ -202,7 +202,7 @@
           <p class="text-sm font-bold text-indigo-800">Kéo thả file Excel (.xlsx, .xls) vào đây</p>
           <p class="text-xs text-slate-500">hoặc chạm để chọn tệp từ điện thoại / máy tính</p>
           <p class="text-[11px] text-emerald-700 font-medium pt-1">
-            Tự động lọc lấy: Họ và tên, Ngày sinh, Lớp, Bố/Mẹ, Email, Mã SV (bỏ qua các cột thừa khác)
+            Tự động lọc lấy: Họ và tên, Mã SV, Lớp, Ngày sinh, Bố/Mẹ, SĐT, Email (bỏ qua các cột thừa khác)
           </p>
           <input type="file" id="excelImportInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelFileSelect(event)" />
         </div>
@@ -212,7 +212,7 @@
             <span id="excelPreviewCount" class="text-xs font-bold text-emerald-800">Tìm thấy 0 dòng hợp lệ</span>
             <button onclick="clearExcelPreview()" class="text-xs text-rose-600 font-semibold">Xóa tệp</button>
           </div>
-          <div id="excelPreviewList" class="max-h-44 overflow-y-auto bg-white rounded-lg p-2 divide-y divide-slate-100 text-xs"></div>
+          <div id="excelPreviewList" class="max-h-48 overflow-y-auto bg-white rounded-lg p-2 divide-y divide-slate-100 text-xs"></div>
           <button onclick="confirmImportExcelRows()" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-sm shadow-sm active:bg-emerald-700">
             ✅ Xác nhận thêm vào lớp
           </button>
@@ -263,7 +263,7 @@
               <input id="editStPhone" type="tel" placeholder="Ví dụ: 0912345678" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
             </div>
             <div id="fieldEditEmail">
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Email phụ huynh (để gửi nhận xét)</label>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Email phụ huynh / sinh viên</label>
               <input id="editStEmail" type="email" placeholder="Ví dụ: phuhuynh@gmail.com" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
             </div>
             <div>
@@ -400,7 +400,6 @@
 
     <!-- MÀN HÌNH 6: THI ĐUA HẰNG NGÀY & KHEN THƯỞNG CUỐI THÁNG (GVCN) -->
     <section id="viewEmulation" class="hidden space-y-3">
-      <!-- Thanh chuyển đổi 2 chế độ: Chấm điểm theo ngày / Tổng kết Khen thưởng tháng -->
       <div class="grid grid-cols-2 gap-1.5 bg-slate-200 p-1 rounded-xl text-xs font-bold">
         <button id="tabEmuDaily" onclick="switchEmulationTab('daily')" class="py-2 rounded-lg bg-indigo-600 text-white shadow-sm">
           ⚡ Cộng/Trừ trong ngày
@@ -410,7 +409,6 @@
         </button>
       </div>
 
-      <!-- TAB A: CHẤM ĐIỂM CỘNG / TRỪ THEO NGÀY -->
       <div id="emuDailyPanel" class="space-y-3">
         <div class="bg-white p-3.5 rounded-2xl border border-slate-100 flex items-center justify-between">
           <span class="text-xs font-bold text-slate-700">Ngày chấm thi đua:</span>
@@ -419,7 +417,6 @@
         <div id="emuDailyStudentList" class="space-y-2"></div>
       </div>
 
-      <!-- TAB B: TỔNG KẾT THI ĐUA & KHEN THƯỞNG CUỐI THÁNG -->
       <div id="emuMonthlyPanel" class="hidden space-y-3">
         <div class="bg-amber-50 p-4 rounded-2xl border border-amber-200 space-y-3">
           <div class="flex items-center justify-between">
@@ -441,7 +438,6 @@
         <div id="emuMonthlyRankingList" class="space-y-2"></div>
       </div>
 
-      <!-- Hộp thoại Cộng / Trừ điểm cho 1 học sinh -->
       <div id="emuScoreModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl w-full max-w-md p-5 space-y-3 shadow-xl max-h-[90vh] overflow-y-auto">
           <div class="flex justify-between items-center border-b border-slate-100 pb-2">
@@ -452,7 +448,6 @@
             <button onclick="closeEmuScoreModal()" class="text-slate-400 text-lg font-bold">✕</button>
           </div>
 
-          <!-- Nhóm nút Cộng điểm nhanh -->
           <div>
             <p class="text-xs font-bold text-emerald-700 mb-1.5">➕ Bấm để CỘNG điểm khen ngợi:</p>
             <div class="grid grid-cols-2 gap-1.5">
@@ -471,7 +466,6 @@
             </div>
           </div>
 
-          <!-- Nhóm nút Trừ điểm nhanh -->
           <div>
             <p class="text-xs font-bold text-rose-700 mb-1.5">➖ Bấm để TRỪ điểm nhắc nhở:</p>
             <div class="grid grid-cols-2 gap-1.5">
@@ -490,7 +484,6 @@
             </div>
           </div>
 
-          <!-- Nhập điểm & lý do tùy chỉnh -->
           <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-2">
             <p class="text-[11px] font-bold text-slate-600">Hoặc tự nhập điểm & nội dung khác:</p>
             <div class="flex gap-1.5">
@@ -500,7 +493,6 @@
             </div>
           </div>
 
-          <!-- Lịch sử cộng/trừ của học sinh trong ngày đang chọn -->
           <div>
             <p class="text-xs font-bold text-slate-700 mb-1">Chi tiết điểm trong ngày này:</p>
             <div id="emuStudentDayLogs" class="divide-y divide-slate-100 max-h-36 overflow-y-auto bg-slate-50 rounded-xl px-3 py-1 text-xs"></div>
@@ -944,14 +936,14 @@
       const guideEl = document.getElementById('bulkGuideText');
       const bulkArea = document.getElementById('bulkNames');
       if (cType === 'clb') {
-        guideEl.innerHTML = `Mẫu: <code class="bg-slate-100 px-1 rounded text-indigo-700">Tên HS | Lớp (VD: 2A1) | Tên bố/mẹ | Email</code>`;
-        bulkArea.placeholder = "Nguyễn Văn An | 2A1 | Nguyễn Văn Hùng | hung@gmail.com\nTrần Thị Bình | 3B2 | Lê Thị Hoa |";
+        guideEl.innerHTML = `Mẫu: <code class="bg-slate-100 px-1 rounded text-indigo-700">Tên HS | Lớp (VD: 2A1) | Tên bố/mẹ | SĐT | Email</code>`;
+        bulkArea.placeholder = "Nguyễn Văn An | 2A1 | Nguyễn Văn Hùng | 0912345678 | hung@gmail.com\nTrần Thị Bình | 3B2 | Lê Thị Hoa | 0987654321 |";
       } else if (cType === 'uni') {
-        guideEl.innerHTML = `Mẫu: <code class="bg-slate-100 px-1 rounded text-indigo-700">Họ tên SV | Mã SV | Lớp (VD: K17A) | Email</code>`;
-        bulkArea.placeholder = "Nguyễn Văn An | 22510101 | K17A | an@gmail.com\nTrần Thị Bình | 22510205 | K17B |";
+        guideEl.innerHTML = `Mẫu: <code class="bg-slate-100 px-1 rounded text-indigo-700">Họ tên SV | Mã SV | Lớp (VD: K17A) | SĐT | Email</code>`;
+        bulkArea.placeholder = "Nguyễn Văn An | 22510101 | K17A | 0912345678 | an@gmail.com\nTrần Thị Bình | 22510205 | K17B | 0987654321 |";
       } else {
-        guideEl.innerHTML = `Mẫu: <code class="bg-slate-100 px-1 rounded text-indigo-700">Tên HS | Ngày sinh | Tên bố/mẹ | Email PH</code>`;
-        bulkArea.placeholder = "Nguyễn Văn An | 12/05/2018 | Nguyễn Văn Hùng | hung@gmail.com\nTrần Thị Bình | 20/08/2018 | Lê Thị Hoa | hoa@gmail.com";
+        guideEl.innerHTML = `Mẫu: <code class="bg-slate-100 px-1 rounded text-indigo-700">Tên HS | Ngày sinh | Tên bố/mẹ | SĐT | Email PH</code>`;
+        bulkArea.placeholder = "Nguyễn Văn An | 12/05/2018 | Nguyễn Văn Hùng | 0912345678 | hung@gmail.com\nTrần Thị Bình | 20/08/2018 | Lê Thị Hoa | 0987654321 | hoa@gmail.com";
       }
 
       showSection('viewStudents');
@@ -964,7 +956,7 @@
     }
 
     // =========================================================
-    // ĐỌC & LỌC CHỌN 6 TRƯỜNG TỪ FILE EXCEL KÉO THẢ / TẢI LÊN
+    // ĐỌC & LỌC CHỌN 7 TRƯỜNG TỪ FILE EXCEL KÉO THẢ / TẢI LÊN
     // =========================================================
     function normalizeHeader(str) {
       return String(str || '')
@@ -996,6 +988,84 @@
       event.target.value = '';
     }
 
+    function matchColumnHeader(h, prevRowH) {
+      const combined = `${prevRowH}${h}`;
+      if (!h && !prevRowH) return null;
+
+      // 1. Mã sinh viên / Mã học sinh
+      if (
+        h === 'masv' || h === 'msv' || h === 'mssv' || h === 'mahs' || h === 'maso' || h === 'ma' ||
+        h.includes('masinhvien') || h.includes('masosinhvien') || h.includes('mahocsinh') ||
+        h.includes('masohocsinh') || h.includes('manguoihoc') || h.includes('studentid') ||
+        h.includes('studentcode') || combined.includes('masinhvien') || combined.includes('masv')
+      ) {
+        return 'code';
+      }
+
+      // 2. Họ và tên đầy đủ
+      if (
+        h.includes('hovaten') || h === 'hoten' || h === 'tenhocsinh' || h === 'tensinhvien' ||
+        h === 'tenhv' || h === 'tensv' || h === 'tenhs' || h === 'fullname' ||
+        combined.includes('hovaten') || combined === 'hoten'
+      ) {
+        return 'fullname';
+      }
+
+      // 3. Họ đệm & Tên tách 2 cột
+      if (h === 'ho' || h === 'hodem' || h === 'holot' || h === 'lastname' || h === 'surname') {
+        return 'lastname';
+      }
+      if (h === 'ten' || h === 'firstname' || h === 'givenname') {
+        return 'firstname';
+      }
+
+      // 4. Ngày sinh
+      if (
+        h.includes('ngaysinh') || h.includes('ngaythangnamsinh') || h === 'namsinh' ||
+        h === 'ngaythangsinh' || h === 'dob' || h.includes('birthday') || h.includes('dateofbirth') ||
+        combined.includes('ngaysinh')
+      ) {
+        return 'dob';
+      }
+
+      // 5. Lớp
+      if (
+        h === 'lop' || h === 'lopgoc' || h === 'lophanhchinh' || h === 'lopsinhhoat' ||
+        h === 'tenlop' || h === 'malop' || h === 'lopql' || h === 'lophoc' || h === 'class' ||
+        combined === 'lophanhchinh' || combined === 'lopsinhhoat'
+      ) {
+        return 'sub_class';
+      }
+
+      // 6. Bố / Mẹ / Phụ huynh
+      if (
+        h.includes('bome') || h.includes('phuhuynh') || h.includes('hotenbo') || h.includes('hotenme') ||
+        h.includes('tenbo') || h.includes('tenme') || h.includes('chame') || h.includes('giamho') ||
+        h.includes('parent') || combined.includes('phuhuynh') || combined.includes('bome')
+      ) {
+        return 'parent';
+      }
+
+      // 7. Số điện thoại
+      if (
+        h === 'sdt' || h === 'dt' || h.includes('sodienthoai') || h.includes('dienthoai') ||
+        h.includes('didong') || h.includes('phone') || h.includes('mobile') || h === 'tel' ||
+        combined.includes('dienthoai') || combined.includes('sdt')
+      ) {
+        return 'phone';
+      }
+
+      // 8. Email
+      if (
+        h.includes('email') || h.includes('gmail') || h === 'mail' || h.includes('thudientu') ||
+        combined.includes('email')
+      ) {
+        return 'email';
+      }
+
+      return null;
+    }
+
     function processImportedExcelFile(file) {
       const reader = new FileReader();
       reader.onload = function(e) {
@@ -1009,53 +1079,47 @@
             return alert('File Excel không có dữ liệu!');
           }
 
+          // Quét tối đa 20 dòng đầu để tìm dòng tiêu đề (kể cả tiêu đề 2 tầng)
           let headerRowIdx = -1;
-          for (let r = 0; r < Math.min(15, rawRows.length); r++) {
+          for (let r = 0; r < Math.min(20, rawRows.length); r++) {
             const normCells = rawRows[r].map(normalizeHeader);
-            const hasNameCol = normCells.some(c =>
-              c.includes('hovaten') || c === 'hoten' || c === 'tenhocsinh' || c === 'tensinhvien' || c === 'ten' || c === 'name'
+            const hasKeyCol = normCells.some(c =>
+              c.includes('hovaten') || c === 'hoten' || c === 'tenhocsinh' || c === 'tensinhvien' ||
+              c === 'ten' || c === 'masv' || c === 'mssv' || c.includes('masinhvien')
             );
-            if (hasNameCol) {
+            if (hasKeyCol) {
               headerRowIdx = r;
               break;
             }
           }
 
           if (headerRowIdx === -1) {
-            return alert('Không tìm thấy cột "Họ và tên" trong file Excel! Vui lòng kiểm tra lại dòng tiêu đề của bảng.');
+            return alert('Không tìm thấy cột "Họ và tên" hoặc "Mã sinh viên" trong file Excel! Vui lòng kiểm tra lại tiêu đề bảng.');
           }
 
-          const headers = rawRows[headerRowIdx].map(normalizeHeader);
+          const maxCols = Math.max(
+            rawRows[headerRowIdx].length,
+            headerRowIdx > 0 ? rawRows[headerRowIdx - 1].length : 0
+          );
 
           let idxFullName = -1, idxLastName = -1, idxFirstName = -1;
-          let idxDob = -1, idxClass = -1, idxParent = -1, idxEmail = -1, idxCode = -1;
+          let idxDob = -1, idxClass = -1, idxParent = -1, idxPhone = -1, idxEmail = -1, idxCode = -1;
 
-          headers.forEach((h, i) => {
-            if (!h) return;
-            if (idxFullName === -1 && (h.includes('hovaten') || h === 'hoten' || h === 'tenhocsinh' || h === 'tensinhvien' || h === 'fullname')) {
-              idxFullName = i;
-            } else if (idxLastName === -1 && (h === 'ho' || h === 'hodem' || h === 'holot')) {
-              idxLastName = i;
-            } else if (idxFirstName === -1 && (h === 'ten' || h === 'name')) {
-              idxFirstName = i;
-            }
+          for (let i = 0; i < maxCols; i++) {
+            const h = normalizeHeader(rawRows[headerRowIdx][i]);
+            const prevH = headerRowIdx > 0 ? normalizeHeader(rawRows[headerRowIdx - 1][i]) : '';
+            const detected = matchColumnHeader(h, prevH);
 
-            if (idxDob === -1 && (h.includes('ngaysinh') || h.includes('ngaythangnamsinh') || h === 'namsinh' || h === 'dob')) {
-              idxDob = i;
-            }
-            if (idxCode === -1 && (h.includes('masinhvien') || h.includes('masv') || h === 'msv' || h.includes('mahocsinh') || h === 'mahs')) {
-              idxCode = i;
-            }
-            if (idxClass === -1 && (h === 'lop' || h === 'lopgoc' || h === 'lophanhchinh' || h === 'tenlop' || h === 'class')) {
-              idxClass = i;
-            }
-            if (idxParent === -1 && (h.includes('bome') || h.includes('phuhuynh') || h.includes('hotenbo') || h.includes('hotenme') || h.includes('tenbo') || h.includes('tenme'))) {
-              idxParent = i;
-            }
-            if (idxEmail === -1 && (h.includes('email') || h.includes('gmail') || h === 'mail')) {
-              idxEmail = i;
-            }
-          });
+            if (detected === 'code' && idxCode === -1) idxCode = i;
+            else if (detected === 'fullname' && idxFullName === -1) idxFullName = i;
+            else if (detected === 'lastname' && idxLastName === -1) idxLastName = i;
+            else if (detected === 'firstname' && idxFirstName === -1) idxFirstName = i;
+            else if (detected === 'dob' && idxDob === -1) idxDob = i;
+            else if (detected === 'sub_class' && idxClass === -1) idxClass = i;
+            else if (detected === 'parent' && idxParent === -1) idxParent = i;
+            else if (detected === 'phone' && idxPhone === -1) idxPhone = i;
+            else if (detected === 'email' && idxEmail === -1) idxEmail = i;
+          }
 
           const extracted = [];
           for (let r = headerRowIdx + 1; r < rawRows.length; r++) {
@@ -1073,19 +1137,29 @@
               fullName = String(cells[idxFirstName] || '').trim();
             }
 
-            if (!fullName || fullName.toLowerCase().startsWith('tổng') || fullName.toLowerCase().startsWith('danh sách')) {
+            const codeVal = idxCode !== -1 ? String(cells[idxCode] || '').trim() : '';
+
+            // Bỏ qua dòng trống, dòng đánh số cột (1, 2, 3...) hoặc dòng tổng kết
+            if (!fullName && !codeVal) continue;
+            const lowerName = fullName.toLowerCase();
+            if (
+              lowerName === 'họ và tên' || lowerName === 'tên' ||
+              lowerName.startsWith('tổng') || lowerName.startsWith('danh sách') ||
+              /^\d+$/.test(fullName)
+            ) {
               continue;
             }
 
             extracted.push({
               class_id: currentClass.id,
               user_id: currentClass.user_id,
-              name: fullName,
-              dob: idxDob !== -1 ? formatExcelDateCell(cells[idxDob]) : '',
+              name: fullName || `SV ${codeVal}`,
+              student_code: codeVal,
               sub_class: idxClass !== -1 ? String(cells[idxClass] || '').trim() : '',
+              dob: idxDob !== -1 ? formatExcelDateCell(cells[idxDob]) : '',
               parent_name: idxParent !== -1 ? String(cells[idxParent] || '').trim() : '',
-              parent_email: idxEmail !== -1 ? String(cells[idxEmail] || '').trim() : '',
-              student_code: idxCode !== -1 ? String(cells[idxCode] || '').trim() : ''
+              phone: idxPhone !== -1 ? String(cells[idxPhone] || '').trim() : '',
+              parent_email: idxEmail !== -1 ? String(cells[idxEmail] || '').trim() : ''
             });
           }
 
@@ -1116,13 +1190,14 @@
           item.sub_class ? `Lớp: ${item.sub_class}` : '',
           item.dob ? `NS: ${item.dob}` : '',
           item.parent_name ? `PH: ${item.parent_name}` : '',
+          item.phone ? `SĐT: ${item.phone}` : '',
           item.parent_email ? `Email: ${item.parent_email}` : ''
         ].filter(Boolean).join(' • ');
 
         return `
           <div class="py-1.5">
             <p class="font-semibold text-slate-800">${i + 1}. ${item.name}</p>
-            ${details ? `<p class="text-[11px] text-slate-500">${details}</p>` : ''}
+            ${details ? `<p class="text-[11px] text-indigo-700">${details}</p>` : ''}
           </div>
         `;
       }).join('');
@@ -1160,7 +1235,8 @@
             name: parts[0] || '',
             sub_class: parts[1] || '',
             parent_name: parts[2] || '',
-            parent_email: parts[3] || ''
+            phone: parts[3] || '',
+            parent_email: parts[4] || ''
           };
         } else if (cType === 'uni') {
           return {
@@ -1169,7 +1245,8 @@
             name: parts[0] || '',
             student_code: parts[1] || '',
             sub_class: parts[2] || '',
-            parent_email: parts[3] || ''
+            phone: parts[3] || '',
+            parent_email: parts[4] || ''
           };
         } else {
           return {
@@ -1178,7 +1255,8 @@
             name: parts[0] || '',
             dob: parts[1] || '',
             parent_name: parts[2] || '',
-            parent_email: parts[3] || ''
+            phone: parts[3] || '',
+            parent_email: parts[4] || ''
           };
         }
       }).filter(r => r.name);
@@ -1222,11 +1300,11 @@
         const hasFace = st.face_descriptor && st.face_descriptor.length > 0;
         let subInfo = '';
         if (cType === 'clb') {
-          subInfo = [st.sub_class ? `Lớp: ${st.sub_class}` : '', st.parent_name, st.parent_email].filter(Boolean).join(' • ');
+          subInfo = [st.sub_class ? `Lớp: ${st.sub_class}` : '', st.parent_name, st.phone, st.parent_email].filter(Boolean).join(' • ');
         } else if (cType === 'uni') {
-          subInfo = [st.student_code ? `MSV: ${st.student_code}` : '', st.sub_class ? `Lớp: ${st.sub_class}` : '', st.parent_email].filter(Boolean).join(' • ');
+          subInfo = [st.student_code ? `MSV: ${st.student_code}` : '', st.sub_class ? `Lớp: ${st.sub_class}` : '', st.phone, st.parent_email].filter(Boolean).join(' • ');
         } else {
-          subInfo = [st.dob, st.parent_name, st.parent_email].filter(Boolean).join(' • ');
+          subInfo = [st.dob, st.parent_name, st.phone, st.parent_email].filter(Boolean).join(' • ');
         }
 
         return `
