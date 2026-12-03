@@ -70,7 +70,7 @@
       </div>
     </section>
 
-    <!-- MÀN HÌNH CHỜ DUYỆT (DÀNH CHO NGƯỜI MỚI ĐĂNG KÝ CHƯA ĐƯỢC ADMIN CHO PHÉP) -->
+    <!-- MÀN HÌNH CHỜ DUYỆT -->
     <section id="viewPendingApproval" class="hidden space-y-4 pt-6">
       <div class="bg-white p-6 rounded-2xl shadow-sm border border-amber-200 text-center space-y-3">
         <div class="w-16 h-16 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center text-3xl mx-auto">⏳</div>
@@ -92,14 +92,13 @@
       </div>
     </section>
 
-    <!-- MÀN HÌNH QUẢN TRỊ ADMIN (CHỈ HIỆN VỚI TÀI KHOẢN CỦA BẠN) -->
+    <!-- MÀN HÌNH QUẢN TRỊ ADMIN -->
     <section id="viewAdminPanel" class="hidden space-y-4">
       <div class="bg-amber-50 border border-amber-200 p-4 rounded-2xl space-y-1">
         <h2 class="text-sm font-bold text-amber-900">👑 Bảng điều khiển Quản trị viên</h2>
         <p class="text-xs text-amber-800">Phê duyệt tài khoản người dùng mới và kiểm tra dữ liệu lớp học của toàn hệ thống.</p>
       </div>
 
-      <!-- Danh sách tài khoản người dùng -->
       <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
         <div class="flex items-center justify-between border-b border-slate-100 pb-2">
           <h3 class="text-sm font-bold text-slate-800">Danh sách tài khoản đăng ký (<span id="adminUserCount">0</span>)</h3>
@@ -110,7 +109,6 @@
         </div>
       </div>
 
-      <!-- Danh sách toàn bộ lớp của mọi người dùng -->
       <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
         <div class="border-b border-slate-100 pb-2">
           <h3 class="text-sm font-bold text-slate-800">Toàn bộ lớp học trên hệ thống (<span id="adminAllClassCount">0</span>)</h3>
@@ -131,7 +129,6 @@
         </button>
       </div>
 
-      <!-- Khung tạo lớp mới theo 3 đối tượng -->
       <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
         <label class="block text-sm font-bold text-slate-700">1. Chọn đối tượng điểm danh</label>
         <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
@@ -146,7 +143,7 @@
           </button>
         </div>
         <p id="typeHelperText" class="text-[11px] text-slate-500">
-          Dành cho Giáo viên chủ nhiệm: quản lý theo tháng, xuất Excel tự động hiển thị Thứ & Ngày, gửi nhận xét qua Email phụ huynh.
+          Dành cho Giáo viên chủ nhiệm: quản lý điểm danh, chấm điểm thi đua cộng/trừ hằng ngày, xếp hạng khen thưởng cuối tháng và gửi nhận xét qua Email phụ huynh.
         </p>
 
         <div class="flex gap-2">
@@ -157,7 +154,6 @@
         </div>
       </div>
 
-      <!-- Bộ lọc xem danh sách theo 3 mục -->
       <div class="space-y-2.5">
         <div class="flex items-center justify-between">
           <h2 class="text-xs font-bold text-slate-500 uppercase tracking-wider">Danh sách lớp của bạn</h2>
@@ -186,8 +182,11 @@
         <button onclick="openHistoryMode()" class="bg-white border border-slate-200 text-slate-700 font-semibold py-2.5 px-3 rounded-xl text-xs active:bg-slate-100">
           📋 Lịch sử & Xuất Excel
         </button>
-        <button id="btnOpenEvaluation" onclick="openEvaluationMode()" class="hidden col-span-2 bg-indigo-600 text-white font-bold py-2.5 px-3 rounded-xl text-xs shadow-sm active:bg-indigo-700 flex items-center justify-center gap-1.5">
-          ✉️ Đánh giá học sinh & Gửi Email phụ huynh
+        <button id="btnOpenEmulation" onclick="openEmulationMode()" class="hidden bg-amber-500 text-white font-bold py-2.5 px-3 rounded-xl text-xs shadow-sm active:bg-amber-600 flex items-center justify-center gap-1">
+          🏆 Thi đua & Khen thưởng
+        </button>
+        <button id="btnOpenEvaluation" onclick="openEvaluationMode()" class="hidden bg-indigo-600 text-white font-bold py-2.5 px-3 rounded-xl text-xs shadow-sm active:bg-indigo-700 flex items-center justify-center gap-1">
+          ✉️ Gửi Email phụ huynh
         </button>
       </div>
 
@@ -399,6 +398,119 @@
       </div>
     </section>
 
+    <!-- MÀN HÌNH 6: THI ĐUA HẰNG NGÀY & KHEN THƯỞNG CUỐI THÁNG (GVCN) -->
+    <section id="viewEmulation" class="hidden space-y-3">
+      <!-- Thanh chuyển đổi 2 chế độ: Chấm điểm theo ngày / Tổng kết Khen thưởng tháng -->
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-200 p-1 rounded-xl text-xs font-bold">
+        <button id="tabEmuDaily" onclick="switchEmulationTab('daily')" class="py-2 rounded-lg bg-indigo-600 text-white shadow-sm">
+          ⚡ Cộng/Trừ trong ngày
+        </button>
+        <button id="tabEmuMonthly" onclick="switchEmulationTab('monthly')" class="py-2 rounded-lg text-slate-700">
+          🏅 Khen thưởng cuối tháng
+        </button>
+      </div>
+
+      <!-- TAB A: CHẤM ĐIỂM CỘNG / TRỪ THEO NGÀY -->
+      <div id="emuDailyPanel" class="space-y-3">
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-100 flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-700">Ngày chấm thi đua:</span>
+          <input type="date" id="emuDateInput" onchange="loadEmulationData()" class="border border-slate-300 rounded-xl px-3 py-1.5 text-sm font-medium" />
+        </div>
+        <div id="emuDailyStudentList" class="space-y-2"></div>
+      </div>
+
+      <!-- TAB B: TỔNG KẾT THI ĐUA & KHEN THƯỞNG CUỐI THÁNG -->
+      <div id="emuMonthlyPanel" class="hidden space-y-3">
+        <div class="bg-amber-50 p-4 rounded-2xl border border-amber-200 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-amber-900">Tháng tổng kết thi đua:</span>
+            <input type="month" id="emuMonthInput" onchange="loadEmulationData()" class="border border-amber-300 bg-white rounded-xl px-3 py-1.5 text-sm font-medium" />
+          </div>
+          <div class="text-[11px] text-amber-900 bg-white/80 p-2.5 rounded-xl space-y-0.5 border border-amber-200/70">
+            <p class="font-bold">Tiêu chuẩn xếp loại khen thưởng cuối tháng (Điểm gốc: 100đ):</p>
+            <p>• <strong>Từ 110đ trở lên (Cộng ≥ +10đ):</strong> 🏅 Khen thưởng Xuất sắc</p>
+            <p>• <strong>Từ 103đ – 109đ (Cộng +3đ → +9đ):</strong> 🌟 Khen thưởng Tốt</p>
+            <p>• <strong>Từ 100đ – 102đ (0 → +2đ):</strong> 👍 Đạt yêu cầu</p>
+            <p>• <strong>Dưới 100đ (Điểm âm):</strong> ⚠️ Cần cố gắng / Nhắc nhở</p>
+          </div>
+          <button onclick="exportEmulationMonthlyExcel()" class="w-full bg-amber-600 text-white font-bold py-2.5 px-4 rounded-xl text-xs shadow-sm active:bg-amber-700 flex items-center justify-center gap-1.5">
+            📥 Xuất Excel Bảng Khen Thưởng Tháng (.xlsx)
+          </button>
+        </div>
+
+        <div id="emuMonthlyRankingList" class="space-y-2"></div>
+      </div>
+
+      <!-- Hộp thoại Cộng / Trừ điểm cho 1 học sinh -->
+      <div id="emuScoreModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-md p-5 space-y-3 shadow-xl max-h-[90vh] overflow-y-auto">
+          <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+            <div>
+              <h3 id="emuModalTitle" class="font-bold text-slate-800 text-base">Chấm thi đua</h3>
+              <p id="emuModalSubtitle" class="text-xs text-slate-500">Ngày ...</p>
+            </div>
+            <button onclick="closeEmuScoreModal()" class="text-slate-400 text-lg font-bold">✕</button>
+          </div>
+
+          <!-- Nhóm nút Cộng điểm nhanh -->
+          <div>
+            <p class="text-xs font-bold text-emerald-700 mb-1.5">➕ Bấm để CỘNG điểm khen ngợi:</p>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" onclick="addBehaviorScore(1, 'Đi học đúng giờ')" class="text-left text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-2 rounded-xl font-medium">
+                ⏰ Đúng giờ <strong>(+1)</strong>
+              </button>
+              <button type="button" onclick="addBehaviorScore(2, 'Học tốt / Phát biểu')" class="text-left text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-2 rounded-xl font-medium">
+                🌟 Học tốt/Phát biểu <strong>(+2)</strong>
+              </button>
+              <button type="button" onclick="addBehaviorScore(2, 'Hoàn thành tốt bài')" class="text-left text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-2 rounded-xl font-medium">
+                ✅ Làm bài tốt <strong>(+2)</strong>
+              </button>
+              <button type="button" onclick="addBehaviorScore(2, 'Giúp đỡ bạn / Ngoan')" class="text-left text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-2 rounded-xl font-medium">
+                🤝 Giúp bạn/Ngoan <strong>(+2)</strong>
+              </button>
+            </div>
+          </div>
+
+          <!-- Nhóm nút Trừ điểm nhanh -->
+          <div>
+            <p class="text-xs font-bold text-rose-700 mb-1.5">➖ Bấm để TRỪ điểm nhắc nhở:</p>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" onclick="addBehaviorScore(-1, 'Đi học muộn')" class="text-left text-xs bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 px-2.5 py-2 rounded-xl font-medium">
+                🐢 Đi học muộn <strong>(-1)</strong>
+              </button>
+              <button type="button" onclick="addBehaviorScore(-1, 'Làm việc riêng')" class="text-left text-xs bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 px-2.5 py-2 rounded-xl font-medium">
+                📵 Làm việc riêng <strong>(-1)</strong>
+              </button>
+              <button type="button" onclick="addBehaviorScore(-1, 'Nói chuyện riêng')" class="text-left text-xs bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 px-2.5 py-2 rounded-xl font-medium">
+                💬 Nói chuyện riêng <strong>(-1)</strong>
+              </button>
+              <button type="button" onclick="addBehaviorScore(-1, 'Quên bài / Đồ dùng')" class="text-left text-xs bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 px-2.5 py-2 rounded-xl font-medium">
+                🎒 Quên bài/Đồ dùng <strong>(-1)</strong>
+              </button>
+            </div>
+          </div>
+
+          <!-- Nhập điểm & lý do tùy chỉnh -->
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-2">
+            <p class="text-[11px] font-bold text-slate-600">Hoặc tự nhập điểm & nội dung khác:</p>
+            <div class="flex gap-1.5">
+              <input id="customEmuPoints" type="number" placeholder="+3 hoặc -2" class="w-24 border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-xs" />
+              <input id="customEmuReason" type="text" placeholder="Lý do cộng/trừ điểm..." class="flex-1 border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-xs" />
+              <button type="button" onclick="addCustomBehaviorScore()" class="bg-indigo-600 text-white font-bold px-3 py-1.5 rounded-lg text-xs">Lưu</button>
+            </div>
+          </div>
+
+          <!-- Lịch sử cộng/trừ của học sinh trong ngày đang chọn -->
+          <div>
+            <p class="text-xs font-bold text-slate-700 mb-1">Chi tiết điểm trong ngày này:</p>
+            <div id="emuStudentDayLogs" class="divide-y divide-slate-100 max-h-36 overflow-y-auto bg-slate-50 rounded-xl px-3 py-1 text-xs"></div>
+          </div>
+
+          <button onclick="closeEmuScoreModal()" class="w-full bg-slate-200 text-slate-800 font-bold py-2.5 rounded-xl text-sm">Xong</button>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <script>
@@ -418,6 +530,8 @@
     let registeringStudentId = null;
     let editingStudentId = null;
     let evaluatingStudentId = null;
+    let emulatingStudentId = null;
+    let monthBehaviorLogs = [];
     let parsedExcelRows = [];
     let modelsLoaded = false;
 
@@ -428,7 +542,7 @@
         badge: '🏫 GVCN',
         badgeClass: 'bg-indigo-100 text-indigo-700',
         placeholder: 'Tên lớp (VD: Lớp 2A1)...',
-        helper: 'Dành cho Giáo viên chủ nhiệm: quản lý theo tháng, xuất Excel tự động hiển thị Thứ & Ngày, gửi nhận xét qua Email phụ huynh.'
+        helper: 'Dành cho Giáo viên chủ nhiệm: quản lý điểm danh, chấm điểm thi đua cộng/trừ hằng ngày, xếp hạng khen thưởng cuối tháng và gửi nhận xét qua Email phụ huynh.'
       },
       clb: {
         badge: '🎨 CLB',
@@ -495,7 +609,7 @@
     }
 
     function showSection(sectionId) {
-      ['viewAuth', 'viewPendingApproval', 'viewAdminPanel', 'viewClasses', 'viewStudents', 'viewAttendance', 'viewHistory', 'viewEvaluation'].forEach(id => {
+      ['viewAuth', 'viewPendingApproval', 'viewAdminPanel', 'viewClasses', 'viewStudents', 'viewAttendance', 'viewHistory', 'viewEvaluation', 'viewEmulation'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
       document.getElementById(sectionId).classList.remove('hidden');
@@ -727,7 +841,8 @@
     function goHome() {
       if (!document.getElementById('viewAttendance').classList.contains('hidden') ||
           !document.getElementById('viewHistory').classList.contains('hidden') ||
-          !document.getElementById('viewEvaluation').classList.contains('hidden')) {
+          !document.getElementById('viewEvaluation').classList.contains('hidden') ||
+          !document.getElementById('viewEmulation').classList.contains('hidden')) {
         openClass(currentClass);
         return;
       }
@@ -740,7 +855,6 @@
 
     async function loadClasses() {
       const listEl = document.getElementById('classList');
-      // Ở màn hình chính hiển thị các lớp do chính tài khoản đang đăng nhập tạo
       const { data, error } = await db
         .from('classes')
         .select('*')
@@ -793,6 +907,7 @@
       const ok = confirm(`Bạn có chắc muốn XÓA VĨNH VIỄN "${className}" cùng toàn bộ danh sách và lịch sử điểm danh của lớp này không?`);
       if (!ok) return;
 
+      await db.from('behavior_logs').delete().eq('class_id', classId);
       await db.from('attendance').delete().eq('class_id', classId);
       await db.from('students').delete().eq('class_id', classId);
       const { error } = await db.from('classes').delete().eq('id', classId);
@@ -820,7 +935,10 @@
       const cType = cls.class_type || 'gvcn';
       document.getElementById('headerTitle').textContent = cls.name;
       document.getElementById('btnBack').classList.remove('hidden');
-      document.getElementById('btnOpenEvaluation').classList.toggle('hidden', cType !== 'gvcn');
+
+      const isGvcn = cType === 'gvcn';
+      document.getElementById('btnOpenEmulation').classList.toggle('hidden', !isGvcn);
+      document.getElementById('btnOpenEvaluation').classList.toggle('hidden', !isGvcn);
       clearExcelPreview();
 
       const guideEl = document.getElementById('bulkGuideText');
@@ -1196,10 +1314,297 @@
 
     async function deleteStudent(studentId, studentName) {
       if (!confirm(`Xóa "${studentName}" khỏi danh sách?`)) return;
+      await db.from('behavior_logs').delete().eq('student_id', studentId);
       await db.from('attendance').delete().eq('student_id', studentId);
       const { error } = await db.from('students').delete().eq('id', studentId);
       if (error) return alert('Lỗi xóa: ' + error.message);
       loadStudents();
+    }
+
+    // =========================================================
+    // THI ĐUA HẰNG NGÀY & KHEN THƯỞNG CUỐI THÁNG (GVCN)
+    // =========================================================
+    function openEmulationMode() {
+      if (students.length === 0) return alert('Lớp chưa có học sinh!');
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('emuDateInput').value = today;
+      document.getElementById('emuMonthInput').value = today.slice(0, 7);
+      switchEmulationTab('daily');
+      showSection('viewEmulation');
+      loadEmulationData();
+    }
+
+    function switchEmulationTab(tab) {
+      const isDaily = tab === 'daily';
+      document.getElementById('emuDailyPanel').classList.toggle('hidden', !isDaily);
+      document.getElementById('emuMonthlyPanel').classList.toggle('hidden', isDaily);
+      document.getElementById('tabEmuDaily').className = isDaily
+        ? 'py-2 rounded-lg bg-indigo-600 text-white shadow-sm'
+        : 'py-2 rounded-lg text-slate-700';
+      document.getElementById('tabEmuMonthly').className = !isDaily
+        ? 'py-2 rounded-lg bg-amber-600 text-white shadow-sm'
+        : 'py-2 rounded-lg text-slate-700';
+      loadEmulationData();
+    }
+
+    async function loadEmulationData() {
+      const isDailyVisible = !document.getElementById('emuDailyPanel').classList.contains('hidden');
+      const targetMonth = isDailyVisible
+        ? document.getElementById('emuDateInput').value.slice(0, 7)
+        : document.getElementById('emuMonthInput').value;
+
+      if (!targetMonth) return;
+
+      const [yearStr, monthStr] = targetMonth.split('-');
+      const daysInMonth = new Date(parseInt(yearStr, 10), parseInt(monthStr, 10), 0).getDate();
+      const startDate = `${targetMonth}-01`;
+      const endDate = `${targetMonth}-${String(daysInMonth).padStart(2, '0')}`;
+
+      const { data, error } = await db
+        .from('behavior_logs')
+        .select('*')
+        .eq('class_id', currentClass.id)
+        .gte('date', startDate)
+        .lte('date', endDate)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        alert('Lỗi tải dữ liệu thi đua: ' + error.message);
+        return;
+      }
+
+      monthBehaviorLogs = data || [];
+      renderEmulationDailyList();
+      renderEmulationMonthlyRanking();
+    }
+
+    function renderEmulationDailyList() {
+      const selectedDate = document.getElementById('emuDateInput').value;
+      const listEl = document.getElementById('emuDailyStudentList');
+
+      listEl.innerHTML = students.map((st, idx) => {
+        const dayLogs = monthBehaviorLogs.filter(l => l.student_id === st.id && l.date === selectedDate);
+        const dayDelta = dayLogs.reduce((sum, l) => sum + (l.points || 0), 0);
+        const summaryTags = dayLogs.map(l => `${l.reason} (${l.points > 0 ? '+' + l.points : l.points})`).join(', ');
+
+        let badgeClass = 'bg-slate-100 text-slate-600';
+        let badgeText = '0đ';
+        if (dayDelta > 0) {
+          badgeClass = 'bg-emerald-100 text-emerald-700';
+          badgeText = `+${dayDelta}đ`;
+        } else if (dayDelta < 0) {
+          badgeClass = 'bg-rose-100 text-rose-700';
+          badgeText = `${dayDelta}đ`;
+        }
+
+        return `
+          <div onclick="openEmuScoreModal('${st.id}')" class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between gap-2 cursor-pointer active:bg-slate-50">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <span class="w-6 h-6 shrink-0 rounded-full bg-amber-50 text-amber-700 font-bold text-xs flex items-center justify-center">${idx + 1}</span>
+              <div class="min-w-0 flex-1">
+                <p class="font-semibold text-slate-800 text-sm truncate">${st.name}</p>
+                <p class="text-[11px] truncate ${dayLogs.length > 0 ? 'text-indigo-700' : 'text-slate-400'}">
+                  ${dayLogs.length > 0 ? summaryTags : 'Chạm để cộng / trừ điểm hôm nay'}
+                </p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full ${badgeClass}">${badgeText}</span>
+              <span class="text-xs font-bold bg-indigo-50 text-indigo-600 px-2.5 py-1 rounded-xl">+/-</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openEmuScoreModal(studentId) {
+      const st = students.find(s => s.id === studentId);
+      if (!st) return;
+      emulatingStudentId = studentId;
+      const selectedDate = document.getElementById('emuDateInput').value;
+      document.getElementById('emuModalTitle').textContent = st.name;
+      document.getElementById('emuModalSubtitle').textContent = `Ngày chấm: ${selectedDate}`;
+      document.getElementById('customEmuPoints').value = '';
+      document.getElementById('customEmuReason').value = '';
+      renderEmuStudentDayLogs();
+      document.getElementById('emuScoreModal').classList.remove('hidden');
+    }
+
+    function closeEmuScoreModal() {
+      emulatingStudentId = null;
+      document.getElementById('emuScoreModal').classList.add('hidden');
+    }
+
+    function renderEmuStudentDayLogs() {
+      if (!emulatingStudentId) return;
+      const selectedDate = document.getElementById('emuDateInput').value;
+      const dayLogs = monthBehaviorLogs.filter(l => l.student_id === emulatingStudentId && l.date === selectedDate);
+      const box = document.getElementById('emuStudentDayLogs');
+
+      if (dayLogs.length === 0) {
+        box.innerHTML = `<p class="text-slate-400 py-2 text-center">Chưa có lượt cộng/trừ điểm nào trong ngày này.</p>`;
+        return;
+      }
+
+      box.innerHTML = dayLogs.map(l => `
+        <div class="py-2 flex items-center justify-between gap-2">
+          <span class="font-medium ${l.points >= 0 ? 'text-emerald-700' : 'text-rose-700'}">
+            ${l.points >= 0 ? '+' + l.points : l.points}đ — ${l.reason}
+          </span>
+          <button onclick="deleteBehaviorLog('${l.id}')" class="text-rose-500 font-bold px-1.5 py-0.5 rounded bg-rose-50">Xóa</button>
+        </div>
+      `).join('');
+    }
+
+    async function addBehaviorScore(points, reason) {
+      if (!emulatingStudentId) return;
+      const selectedDate = document.getElementById('emuDateInput').value;
+      const { error } = await db.from('behavior_logs').insert([{
+        class_id: currentClass.id,
+        student_id: emulatingStudentId,
+        user_id: currentClass.user_id,
+        date: selectedDate,
+        points: parseInt(points, 10),
+        reason
+      }]);
+      if (error) return alert('Lỗi lưu điểm thi đua: ' + error.message);
+      await loadEmulationData();
+      renderEmuStudentDayLogs();
+    }
+
+    async function addCustomBehaviorScore() {
+      const pts = parseInt(document.getElementById('customEmuPoints').value, 10);
+      const reason = document.getElementById('customEmuReason').value.trim();
+      if (isNaN(pts) || pts === 0) return alert('Vui lòng nhập số điểm khác 0 (VD: 2 hoặc -1)!');
+      if (!reason) return alert('Vui lòng nhập lý do cộng/trừ điểm!');
+      document.getElementById('customEmuPoints').value = '';
+      document.getElementById('customEmuReason').value = '';
+      await addBehaviorScore(pts, reason);
+    }
+
+    async function deleteBehaviorLog(logId) {
+      const { error } = await db.from('behavior_logs').delete().eq('id', logId);
+      if (error) return alert('Lỗi xóa mục điểm: ' + error.message);
+      await loadEmulationData();
+      renderEmuStudentDayLogs();
+    }
+
+    function getAwardLevel(netDelta) {
+      if (netDelta >= 10) return { label: '🏅 Khen thưởng Xuất sắc', badgeClass: 'bg-amber-100 text-amber-800 border border-amber-300' };
+      if (netDelta >= 3) return { label: '🌟 Khen thưởng Tốt', badgeClass: 'bg-emerald-100 text-emerald-800 border border-emerald-200' };
+      if (netDelta >= 0) return { label: '👍 Đạt yêu cầu', badgeClass: 'bg-slate-100 text-slate-700' };
+      return { label: '⚠️ Cần cố gắng', badgeClass: 'bg-rose-100 text-rose-700' };
+    }
+
+    function computeMonthlyEmulationSummary() {
+      const summary = students.map(st => {
+        const logs = monthBehaviorLogs.filter(l => l.student_id === st.id);
+        let plusPts = 0;
+        let minusPts = 0;
+        logs.forEach(l => {
+          if (l.points > 0) plusPts += l.points;
+          else minusPts += l.points;
+        });
+        const netDelta = plusPts + minusPts;
+        const finalScore = 100 + netDelta;
+        const award = getAwardLevel(netDelta);
+        const detailText = logs.map(l => `${l.date.slice(5)}: ${l.reason} (${l.points > 0 ? '+' + l.points : l.points})`).join('; ');
+        return {
+          student: st,
+          plusPts,
+          minusPts,
+          netDelta,
+          finalScore,
+          award,
+          detailText
+        };
+      });
+
+      summary.sort((a, b) => b.finalScore - a.finalScore);
+      return summary;
+    }
+
+    function renderEmulationMonthlyRanking() {
+      const listEl = document.getElementById('emuMonthlyRankingList');
+      const ranking = computeMonthlyEmulationSummary();
+
+      listEl.innerHTML = ranking.map((item, idx) => {
+        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+        return `
+          <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <span class="w-8 h-8 shrink-0 rounded-full bg-indigo-50 text-indigo-700 font-bold text-xs flex items-center justify-center">${medal}</span>
+              <div class="min-w-0 flex-1">
+                <p class="font-bold text-slate-800 text-sm truncate">${item.student.name}</p>
+                <p class="text-[11px] text-slate-500">
+                  Cộng: <strong class="text-emerald-600">+${item.plusPts}</strong> • Trừ: <strong class="text-rose-600">${item.minusPts}</strong>
+                </p>
+                <span class="inline-block mt-1 text-[11px] font-bold px-2 py-0.5 rounded-full ${item.award.badgeClass}">
+                  ${item.award.label}
+                </span>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <p class="text-base font-extrabold text-indigo-700">${item.finalScore}đ</p>
+              <p class="text-[11px] font-semibold ${item.netDelta >= 0 ? 'text-emerald-600' : 'text-rose-600'}">
+                (${item.netDelta >= 0 ? '+' + item.netDelta : item.netDelta}đ)
+              </p>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function exportEmulationMonthlyExcel() {
+      const monthVal = document.getElementById('emuMonthInput').value;
+      if (!monthVal) return alert('Vui lòng chọn tháng!');
+      const [yearStr, monthStr] = monthVal.split('-');
+      const ranking = computeMonthlyEmulationSummary();
+
+      const headers = [
+        'Hạng',
+        'Tên Học sinh',
+        'Lớp',
+        'Điểm gốc',
+        'Tổng điểm cộng',
+        'Tổng điểm trừ',
+        'Tổng điểm thi đua',
+        'Mức độ khen thưởng',
+        'Chi tiết nhận xét cộng/trừ trong tháng'
+      ];
+
+      const aoaData = [headers];
+      ranking.forEach((item, idx) => {
+        aoaData.push([
+          idx + 1,
+          item.student.name || '',
+          currentClass.name || '',
+          100,
+          item.plusPts,
+          item.minusPts,
+          item.finalScore,
+          item.award.label.replace(/^[^\s]+\s/, ''),
+          item.detailText
+        ]);
+      });
+
+      const worksheet = XLSX.utils.aoa_to_sheet(aoaData);
+      worksheet['!cols'] = [
+        { wch: 7 },
+        { wch: 25 },
+        { wch: 11 },
+        { wch: 10 },
+        { wch: 15 },
+        { wch: 14 },
+        { wch: 18 },
+        { wch: 24 },
+        { wch: 45 }
+      ];
+
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, `ThiDua_${monthStr}_${yearStr}`);
+      const safeClassName = currentClass.name.replace(/[^a-zA-Z0-9\u00C0-\u1EF9]/g, '_');
+      XLSX.writeFile(workbook, `ThiDua_KhenThuong_${safeClassName}_Thang_${monthStr}_${yearStr}.xlsx`);
     }
 
     // ==========================================
