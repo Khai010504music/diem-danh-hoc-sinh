@@ -21,13 +21,13 @@
 
   <!-- Header -->
   <header class="bg-indigo-600 text-white px-4 py-3 shadow-md sticky top-0 z-30 safe-top flex items-center justify-between">
-    <div class="flex items-center gap-2">
-      <button id="btnBack" onclick="goHome()" class="hidden p-1.5 rounded-lg bg-indigo-500 active:bg-indigo-700 text-sm font-medium">
+    <div class="flex items-center gap-2 min-w-0">
+      <button id="btnBack" onclick="goHome()" class="hidden shrink-0 p-1.5 rounded-lg bg-indigo-500 active:bg-indigo-700 text-sm font-medium">
         ← Quay lại
       </button>
-      <h1 id="headerTitle" class="text-lg font-bold tracking-tight">Điểm Danh Lớp Học</h1>
+      <h1 id="headerTitle" class="text-lg font-bold tracking-tight truncate">Điểm Danh Lớp Học</h1>
     </div>
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-2 shrink-0">
       <span id="modelBadge" class="text-xs bg-amber-400 text-slate-900 font-semibold px-2.5 py-1 rounded-full">Đang tải AI...</span>
       <button id="btnLogout" onclick="handleLogout()" class="hidden text-xs bg-indigo-800 hover:bg-indigo-900 text-white font-semibold px-2.5 py-1 rounded-lg">
         Thoát
@@ -92,35 +92,52 @@
       </div>
     </section>
 
-    <!-- MÀN HÌNH QUẢN TRỊ ADMIN -->
+    <!-- MÀN HÌNH QUẢN TRỊ ADMIN (XẾP GỌN GÀNG THEO TỪNG GIÁO VIÊN & PHÂN LOẠI) -->
     <section id="viewAdminPanel" class="hidden space-y-4">
-      <div class="bg-amber-50 border border-amber-200 p-4 rounded-2xl space-y-1">
-        <h2 class="text-sm font-bold text-amber-900">👑 Bảng điều khiển Quản trị viên</h2>
-        <p class="text-xs text-amber-800">Phê duyệt tài khoản người dùng mới và kiểm tra dữ liệu lớp học của toàn hệ thống.</p>
+      <div class="bg-amber-50 border border-amber-200 p-4 rounded-2xl flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold text-amber-900">👑 Quản trị & Phân loại Hệ thống</h2>
+          <p class="text-xs text-amber-800">Duyệt tài khoản và kiểm tra dữ liệu từng giáo viên</p>
+        </div>
+        <button onclick="loadAdminDashboard()" class="shrink-0 bg-white border border-amber-300 text-amber-900 px-3 py-1.5 rounded-xl text-xs font-bold shadow-sm">
+          🔄 Làm mới
+        </button>
       </div>
 
-      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-          <h3 class="text-sm font-bold text-slate-800">Danh sách tài khoản đăng ký (<span id="adminUserCount">0</span>)</h3>
-          <button onclick="loadAdminDashboard()" class="text-xs text-indigo-600 font-semibold">🔄 Làm mới</button>
+      <!-- Thống kê nhanh -->
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm">
+          <p id="statTotalUsers" class="text-lg font-extrabold text-indigo-600">0</p>
+          <p class="text-[11px] text-slate-500 font-medium">Tài khoản</p>
         </div>
-        <div id="adminUserList" class="divide-y divide-slate-100">
-          <p class="text-xs text-slate-400 py-4 text-center">Đang tải danh sách tài khoản...</p>
+        <div class="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm">
+          <p id="statPendingUsers" class="text-lg font-extrabold text-amber-600">0</p>
+          <p class="text-[11px] text-slate-500 font-medium">Chờ duyệt</p>
+        </div>
+        <div class="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm">
+          <p id="statTotalClasses" class="text-lg font-extrabold text-emerald-600">0</p>
+          <p class="text-[11px] text-slate-500 font-medium">Tổng số lớp</p>
         </div>
       </div>
 
-      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
-        <div class="border-b border-slate-100 pb-2">
-          <h3 class="text-sm font-bold text-slate-800">Toàn bộ lớp học trên hệ thống (<span id="adminAllClassCount">0</span>)</h3>
-          <p class="text-[11px] text-slate-400">Chạm vào bất kỳ lớp nào để xem danh sách học sinh và xuất file Excel</p>
+      <!-- Bộ lọc xem theo đối tượng trong trang Admin -->
+      <div class="flex items-center justify-between bg-white px-3.5 py-2.5 rounded-xl border border-slate-100">
+        <span class="text-xs font-bold text-slate-600">Lọc theo mục:</span>
+        <div class="flex gap-1 text-[11px] font-semibold">
+          <button onclick="setAdminFilterType('all')" id="admFltAll" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white">Tất cả</button>
+          <button onclick="setAdminFilterType('gvcn')" id="admFltGvcn" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">GVCN</button>
+          <button onclick="setAdminFilterType('clb')" id="admFltClb" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">CLB</button>
+          <button onclick="setAdminFilterType('uni')" id="admFltUni" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">ĐH</button>
         </div>
-        <div id="adminAllClassList" class="space-y-2">
-          <p class="text-xs text-slate-400 py-4 text-center">Đang tải dữ liệu lớp...</p>
-        </div>
+      </div>
+
+      <!-- Danh sách nhóm gọn gàng theo từng tài khoản giáo viên -->
+      <div id="adminGroupedContainer" class="space-y-3">
+        <p class="text-xs text-slate-400 py-6 text-center">Đang tải dữ liệu hệ thống...</p>
       </div>
     </section>
 
-    <!-- MÀN HÌNH 1: DANH SÁCH LỚP -->
+    <!-- MÀN HÌNH 1: DANH SÁCH LỚP CỦA TÀI KHOẢN ĐANG ĐĂNG NHẬP -->
     <section id="viewClasses" class="hidden space-y-4">
       <div class="flex items-center justify-between bg-indigo-50 px-3.5 py-2.5 rounded-xl text-xs text-indigo-800 gap-2">
         <span class="truncate">Tài khoản: <strong id="userEmailLabel">...</strong></span>
@@ -143,7 +160,7 @@
           </button>
         </div>
         <p id="typeHelperText" class="text-[11px] text-slate-500">
-          Dành cho Giáo viên chủ nhiệm: quản lý điểm danh, chấm điểm thi đua cộng/trừ hằng ngày, xếp hạng khen thưởng cuối tháng và gửi nhận xét qua Email phụ huynh.
+          Dành cho Giáo viên chủ nhiệm: quản lý điểm danh theo tháng, chấm điểm thi đua cộng/trừ hằng ngày, xếp hạng khen thưởng cuối tháng và gửi Email phụ huynh.
         </p>
 
         <div class="flex gap-2">
@@ -172,6 +189,10 @@
 
     <!-- MÀN HÌNH 2: CHI TIẾT LỚP & QUẢN LÝ HỌC SINH / SINH VIÊN -->
     <section id="viewStudents" class="hidden space-y-4">
+      <div id="viewingOwnerBanner" class="hidden bg-amber-50 border border-amber-200 px-3.5 py-2 rounded-xl text-xs text-amber-900 font-medium">
+        👑 Đang xem dữ liệu lớp của tài khoản: <strong id="viewingOwnerEmail">...</strong>
+      </div>
+
       <div class="grid grid-cols-2 gap-2.5">
         <button onclick="openAttendanceMode()" class="col-span-2 bg-emerald-600 text-white font-bold py-3.5 px-4 rounded-2xl shadow-sm active:bg-emerald-700 flex items-center justify-center gap-2 text-base">
           📸 Bắt đầu Điểm danh bằng Ảnh
@@ -201,8 +222,8 @@
           <div class="text-2xl">📊</div>
           <p class="text-sm font-bold text-indigo-800">Kéo thả file Excel (.xlsx, .xls) vào đây</p>
           <p class="text-xs text-slate-500">hoặc chạm để chọn tệp từ điện thoại / máy tính</p>
-          <p class="text-[11px] text-emerald-700 font-medium pt-1">
-            Tự động lọc lấy: Họ và tên, Mã SV, Lớp, Ngày sinh, Bố/Mẹ, SĐT, Email (bỏ qua các cột thừa khác)
+          <p id="excelDropFilterHint" class="text-[11px] text-emerald-700 font-medium pt-1">
+            Tự động lọc lấy đúng các trường cần thiết và bỏ qua cột thừa
           </p>
           <input type="file" id="excelImportInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelFileSelect(event)" />
         </div>
@@ -239,7 +260,7 @@
           </div>
           <div class="space-y-2.5 text-sm">
             <div>
-              <label id="lblEditName" class="block text-xs font-semibold text-slate-600 mb-1">Họ và tên *</label>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Họ và tên *</label>
               <input id="editStName" type="text" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
             </div>
             <div id="fieldEditCode">
@@ -258,7 +279,7 @@
               <label class="block text-xs font-semibold text-slate-600 mb-1">Tên bố / mẹ</label>
               <input id="editStParent" type="text" placeholder="Ví dụ: Nguyễn Văn A" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
             </div>
-            <div>
+            <div id="fieldEditPhone">
               <label class="block text-xs font-semibold text-slate-600 mb-1">Số điện thoại (SĐT)</label>
               <input id="editStPhone" type="tel" placeholder="Ví dụ: 0912345678" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
             </div>
@@ -278,26 +299,56 @@
         </div>
       </div>
 
+      <!-- Hộp thoại Quản lý Nhiều Ảnh Mẫu Khuôn Mặt cho 1 người -->
+      <div id="faceSamplesModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-md p-5 space-y-3.5 shadow-xl">
+          <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+            <div>
+              <h3 id="faceModalStudentName" class="font-bold text-slate-800 text-base">Ảnh mẫu nhận diện</h3>
+              <p id="faceModalCountText" class="text-xs text-emerald-700 font-semibold">Hiện có 0 ảnh mẫu</p>
+            </div>
+            <button onclick="closeFaceSamplesModal()" class="text-slate-400 text-lg font-bold">✕</button>
+          </div>
+
+          <p class="text-xs text-slate-500 leading-relaxed">
+            Bạn có thể chọn <strong>cùng lúc nhiều ảnh</strong> từ thư viện hoặc chụp thêm nhiều lần (góc chính diện, hơi nghiêng, đủ sáng...) để AI nhận diện chuẩn xác nhất và không nhầm với người lạ.
+          </p>
+
+          <button onclick="document.getElementById('faceRegisterInput').click()" class="w-full bg-indigo-600 text-white font-bold py-3 rounded-xl text-sm shadow-sm active:bg-indigo-700 flex items-center justify-center gap-2">
+            📸 Chụp hoặc Chọn thêm ảnh mẫu (tối đa 5 ảnh)
+          </button>
+
+          <button id="btnClearFaceSamples" onclick="clearAllFaceSamples()" class="hidden w-full bg-rose-50 text-rose-600 font-semibold py-2.5 rounded-xl text-xs border border-rose-200 active:bg-rose-100">
+            🗑️ Xóa toàn bộ ảnh mẫu cũ để lấy lại từ đầu
+          </button>
+
+          <button onclick="closeFaceSamplesModal()" class="w-full bg-slate-100 text-slate-700 font-semibold py-2.5 rounded-xl text-sm">
+            Đóng
+          </button>
+        </div>
+      </div>
+
       <div>
         <div class="flex justify-between items-center mb-2">
           <h2 class="text-sm font-semibold text-slate-500 uppercase">Danh sách (<span id="studentCount">0</span>)</h2>
-          <span class="text-xs text-slate-400">Bấm ✏️ để sửa thông tin</span>
+          <span class="text-xs text-slate-400">Hỗ trợ nhiều ảnh mẫu/người</span>
         </div>
         <div id="studentList" class="space-y-2"></div>
       </div>
 
-      <input type="file" id="faceRegisterInput" accept="image/*" class="hidden" onchange="handleFaceRegister(event)" />
+      <!-- Cho phép chọn nhiều file ảnh mẫu cùng lúc (multiple) -->
+      <input type="file" id="faceRegisterInput" accept="image/*" multiple class="hidden" onchange="handleFaceRegister(event)" />
     </section>
 
     <!-- MÀN HÌNH 3: CHỤP ẢNH ĐIỂM DANH & CHỐT DANH SÁCH -->
     <section id="viewAttendance" class="hidden space-y-4">
       <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 text-center space-y-3">
-        <p class="text-sm text-slate-600">Chụp ảnh cả lớp hoặc chọn ảnh từ thư viện (AI đã tối ưu nhận diện cả khuôn mặt ở xa/hơi mờ):</p>
+        <p class="text-sm text-slate-600">Chụp ảnh cả lớp hoặc chọn ảnh từ thư viện (Đã khóa ngưỡng chuẩn: người lạ sẽ báo đỏ và không tích nhầm):</p>
         <label class="block w-full bg-indigo-600 text-white font-bold py-3.5 px-4 rounded-2xl cursor-pointer active:bg-indigo-700 shadow-sm">
           📷 Chụp / Chọn ảnh lớp học
           <input type="file" id="attendancePhotoInput" accept="image/*" class="hidden" onchange="processAttendancePhoto(event)" />
         </label>
-        <p class="text-xs text-slate-400">Mẹo: Chụp 2–3 góc bàn gần hơn sẽ nhận diện chuẩn 100%, hệ thống tự cộng dồn người có mặt.</p>
+        <p class="text-xs text-slate-400">Mẹo: Lớp đông 40+ bạn nên chụp 2–3 góc gần nhau, hệ thống tự cộng dồn người có mặt.</p>
       </div>
 
       <div id="canvasWrapper" class="hidden relative bg-black rounded-2xl overflow-hidden shadow">
@@ -319,16 +370,21 @@
       </div>
     </section>
 
-    <!-- MÀN HÌNH 4: LỊCH SỬ ĐIỂM DANH & XUẤT EXCEL -->
+    <!-- MÀN HÌNH 4: LỊCH SỬ ĐIỂM DANH, XEM TRƯỚC & XUẤT EXCEL -->
     <section id="viewHistory" class="hidden space-y-3">
       <div class="bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200 space-y-3">
         <div id="monthPickerRow" class="flex items-center justify-between">
           <span class="text-sm font-bold text-emerald-900">Chọn tháng xuất Excel:</span>
           <input type="month" id="exportMonthInput" class="border border-emerald-300 bg-white rounded-xl px-3 py-1.5 text-sm font-medium text-slate-800" />
         </div>
-        <button onclick="exportExcelByClassType()" class="w-full bg-emerald-600 text-white font-bold py-3 px-4 rounded-xl text-sm shadow-sm active:bg-emerald-700 flex items-center justify-center gap-2">
-          📥 Tải bảng điểm danh Excel (.xlsx)
-        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="prepareExcelExport(true)" class="bg-white border border-emerald-500 text-emerald-800 font-bold py-3 px-3 rounded-xl text-xs shadow-sm active:bg-emerald-100 flex items-center justify-center gap-1.5">
+            👁️ Xem trước bảng Excel
+          </button>
+          <button onclick="prepareExcelExport(false)" class="bg-emerald-600 text-white font-bold py-3 px-3 rounded-xl text-xs shadow-sm active:bg-emerald-700 flex items-center justify-center gap-1.5">
+            📥 Xuất file (.xlsx)
+          </button>
+        </div>
         <p id="excelExportNote" class="text-[11px] text-emerald-800 leading-tight"></p>
       </div>
 
@@ -430,9 +486,14 @@
             <p>• <strong>Từ 100đ – 102đ (0 → +2đ):</strong> 👍 Đạt yêu cầu</p>
             <p>• <strong>Dưới 100đ (Điểm âm):</strong> ⚠️ Cần cố gắng / Nhắc nhở</p>
           </div>
-          <button onclick="exportEmulationMonthlyExcel()" class="w-full bg-amber-600 text-white font-bold py-2.5 px-4 rounded-xl text-xs shadow-sm active:bg-amber-700 flex items-center justify-center gap-1.5">
-            📥 Xuất Excel Bảng Khen Thưởng Tháng (.xlsx)
-          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="prepareEmulationExcel(true)" class="bg-white border border-amber-500 text-amber-900 font-bold py-2.5 px-3 rounded-xl text-xs shadow-sm active:bg-amber-100">
+              👁️ Xem trước bảng
+            </button>
+            <button onclick="prepareEmulationExcel(false)" class="bg-amber-600 text-white font-bold py-2.5 px-3 rounded-xl text-xs shadow-sm active:bg-amber-700">
+              📥 Xuất Excel (.xlsx)
+            </button>
+          </div>
         </div>
 
         <div id="emuMonthlyRankingList" class="space-y-2"></div>
@@ -503,6 +564,32 @@
       </div>
     </section>
 
+    <!-- HỘP THOẠI XEM TRƯỚC BẢNG EXCEL TRƯỚC KHI TẢI FILE -->
+    <div id="excelOutputPreviewModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3">
+      <div class="bg-white rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+        <div class="px-4 py-3 bg-emerald-700 text-white flex items-center justify-between gap-2 shrink-0">
+          <div class="min-w-0">
+            <h3 id="previewExcelTitle" class="font-bold text-sm truncate">Xem trước bảng điểm danh</h3>
+            <p id="previewExcelFileName" class="text-[11px] text-emerald-100 truncate">...</p>
+          </div>
+          <button onclick="closeExcelOutputPreview()" class="p-1.5 rounded-lg bg-emerald-800 text-white font-bold text-sm">✕</button>
+        </div>
+
+        <div class="flex-1 overflow-auto p-3 bg-slate-50">
+          <div id="previewExcelTableWrap" class="inline-block min-w-full bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden"></div>
+        </div>
+
+        <div class="p-3 bg-white border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
+          <button onclick="closeExcelOutputPreview()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-xs">
+            Đóng lại
+          </button>
+          <button onclick="downloadPreparedWorkbook()" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 text-white font-bold text-sm shadow-sm active:bg-emerald-700 flex items-center justify-center gap-2">
+            📥 Xác nhận & Tải file Excel (.xlsx)
+          </button>
+        </div>
+      </div>
+    </div>
+
   </main>
 
   <script>
@@ -515,7 +602,10 @@
     let isSignUpMode = false;
     let selectedNewType = 'gvcn';
     let filterClassType = 'all';
+    let adminFilterType = 'all';
     let allClassesCache = [];
+    let adminUsersCache = [];
+    let adminAllClassesCache = [];
     let currentClass = null;
     let students = [];
     let presentSet = new Set();
@@ -525,6 +615,8 @@
     let emulatingStudentId = null;
     let monthBehaviorLogs = [];
     let parsedExcelRows = [];
+    let pendingWorkbook = null;
+    let pendingFileName = '';
     let modelsLoaded = false;
 
     const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
@@ -534,13 +626,13 @@
         badge: '🏫 GVCN',
         badgeClass: 'bg-indigo-100 text-indigo-700',
         placeholder: 'Tên lớp (VD: Lớp 2A1)...',
-        helper: 'Dành cho Giáo viên chủ nhiệm: quản lý điểm danh, chấm điểm thi đua cộng/trừ hằng ngày, xếp hạng khen thưởng cuối tháng và gửi nhận xét qua Email phụ huynh.'
+        helper: 'Dành cho Giáo viên chủ nhiệm: quản lý điểm danh theo tháng, chấm điểm thi đua cộng/trừ hằng ngày, xếp hạng khen thưởng cuối tháng và gửi Email phụ huynh.'
       },
       clb: {
         badge: '🎨 CLB',
         badgeClass: 'bg-amber-100 text-amber-800',
         placeholder: 'Tên CLB (VD: CLB Piano, CLB Nhảy)...',
-        helper: 'Dành cho Câu lạc bộ nhiều lớp ghép: hiển thị rõ từng học sinh thuộc lớp nào (VD: 2A1, 3B2) khi điểm danh và xuất Excel.'
+        helper: 'Dành cho Câu lạc bộ nhiều lớp ghép: tự động lọc Họ tên, Ngày sinh, Lớp và xuất Excel theo từng buổi B1, B2, B3 kèm ngày.'
       },
       uni: {
         badge: '🎓 Đại học',
@@ -552,6 +644,18 @@
 
     function isAdminUser() {
       return currentUser && currentUser.email && currentUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+    }
+
+    // Hỗ trợ đọc cả 1 ảnh mẫu cũ ([128 số]) lẫn nhiều ảnh mẫu mới ([[128 số], [128 số], ...])
+    function parseStudentDescriptors(raw) {
+      if (!raw || !Array.isArray(raw) || raw.length === 0) return [];
+      if (typeof raw[0] === 'number') {
+        return [raw];
+      }
+      if (Array.isArray(raw[0])) {
+        return raw.filter(arr => Array.isArray(arr) && arr.length === 128);
+      }
+      return [];
     }
 
     async function initAI() {
@@ -719,7 +823,7 @@
     }
 
     // =========================================================
-    // BẢNG ĐIỀU KHIỂN QUẢN TRỊ VIÊN (ADMIN)
+    // BẢNG ĐIỀU KHIỂN QUẢN TRỊ VIÊN (XẾP GỌN THEO TỪNG GIÁO VIÊN)
     // =========================================================
     async function refreshPendingBadge() {
       if (!isAdminUser()) return;
@@ -736,60 +840,96 @@
       await loadAdminDashboard();
     }
 
-    async function loadAdminDashboard() {
-      const userListEl = document.getElementById('adminUserList');
-      const allClassEl = document.getElementById('adminAllClassList');
+    function setAdminFilterType(type) {
+      adminFilterType = type;
+      const mapBtn = { all: 'admFltAll', gvcn: 'admFltGvcn', clb: 'admFltClb', uni: 'admFltUni' };
+      Object.entries(mapBtn).forEach(([k, id]) => {
+        document.getElementById(id).className = k === type
+          ? 'px-2.5 py-1 rounded-lg bg-indigo-600 text-white'
+          : 'px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600';
+      });
+      renderAdminGroupedDashboard();
+    }
 
+    async function loadAdminDashboard() {
       const [{ data: profiles }, { data: classesData }] = await Promise.all([
         db.from('user_profiles').select('*').order('created_at', { ascending: false }),
         db.from('classes').select('*').order('created_at', { ascending: false })
       ]);
 
-      const users = profiles || [];
-      const userEmailMap = new Map(users.map(u => [u.user_id, u.email]));
-      document.getElementById('adminUserCount').textContent = users.length;
-      document.getElementById('pendingBadgeCount').textContent = users.filter(u => !u.is_approved).length;
+      adminUsersCache = profiles || [];
+      adminAllClassesCache = classesData || [];
 
-      userListEl.innerHTML = users.map(u => {
-        const isSelf = u.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
-        return `
-          <div class="py-3 flex items-center justify-between gap-2">
-            <div class="min-w-0 flex-1">
-              <p class="text-xs font-bold text-slate-800 truncate">${u.email}</p>
-              <span class="text-[11px] font-semibold ${u.is_approved ? 'text-emerald-600' : 'text-amber-600'}">
-                ${isSelf ? '👑 Quản trị viên (Bạn)' : (u.is_approved ? '✓ Đã cấp quyền sử dụng' : '⏳ Đang chờ bạn duyệt')}
-              </span>
-            </div>
-            ${isSelf ? '' : `
-              <button onclick="toggleUserApproval('${u.user_id}', ${!u.is_approved})" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold ${u.is_approved ? 'bg-rose-50 text-rose-600' : 'bg-emerald-600 text-white shadow-sm'}">
-                ${u.is_approved ? '🚫 Khóa quyền' : '✅ Duyệt cho dùng'}
-              </button>
-            `}
-          </div>
-        `;
-      }).join('');
+      const pendingCount = adminUsersCache.filter(u => !u.is_approved).length;
+      document.getElementById('statTotalUsers').textContent = adminUsersCache.length;
+      document.getElementById('statPendingUsers').textContent = pendingCount;
+      document.getElementById('statTotalClasses').textContent = adminAllClassesCache.length;
+      document.getElementById('pendingBadgeCount').textContent = pendingCount;
 
-      const classes = classesData || [];
-      document.getElementById('adminAllClassCount').textContent = classes.length;
-      if (classes.length === 0) {
-        allClassEl.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">Chưa có lớp học nào trên hệ thống.</p>`;
+      renderAdminGroupedDashboard();
+    }
+
+    function renderAdminGroupedDashboard() {
+      const container = document.getElementById('adminGroupedContainer');
+      if (adminUsersCache.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 py-6 text-center">Chưa có tài khoản nào đăng ký.</p>`;
         return;
       }
 
-      allClassEl.innerHTML = classes.map(c => {
-        const ownerEmail = userEmailMap.get(c.user_id) || 'Không rõ người tạo';
-        const cType = c.class_type || 'gvcn';
-        const meta = TYPE_META[cType] || TYPE_META.gvcn;
+      // Sắp xếp: Tài khoản chờ duyệt lên trên cùng -> Admin -> Các giáo viên đã duyệt
+      const sortedUsers = [...adminUsersCache].sort((a, b) => {
+        if (a.is_approved !== b.is_approved) return a.is_approved ? 1 : -1;
+        if (a.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) return -1;
+        if (b.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) return 1;
+        return 0;
+      });
+
+      container.innerHTML = sortedUsers.map(u => {
+        const isSelf = u.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+        let userClasses = adminAllClassesCache.filter(c => c.user_id === u.user_id);
+        if (adminFilterType !== 'all') {
+          userClasses = userClasses.filter(c => (c.class_type || 'gvcn') === adminFilterType);
+        }
+
+        const classesHtml = userClasses.length === 0
+          ? `<p class="text-[11px] text-slate-400 italic py-1.5">Chưa có lớp học nào trong mục này</p>`
+          : userClasses.map(c => {
+              const cType = c.class_type || 'gvcn';
+              const meta = TYPE_META[cType] || TYPE_META.gvcn;
+              const safeClassObj = { ...c, _ownerEmail: u.email };
+              return `
+                <div onclick='openClass(${JSON.stringify(safeClassObj).replace(/'/g, "&#39;")})' class="p-2.5 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200/80 flex items-center justify-between gap-2 cursor-pointer transition">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full ${meta.badgeClass}">${meta.badge}</span>
+                    <span class="text-xs font-bold text-slate-800 truncate">${c.name}</span>
+                  </div>
+                  <span class="shrink-0 text-[11px] font-bold text-indigo-600">Mở lớp →</span>
+                </div>
+              `;
+            }).join('');
+
         return `
-          <div onclick='openClass(${JSON.stringify(c).replace(/'/g, "&#39;")})' class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2 cursor-pointer active:bg-indigo-50">
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-1.5">
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${meta.badgeClass}">${meta.badge}</span>
-                <p class="text-sm font-bold text-slate-800 truncate">${c.name}</p>
+          <div class="bg-white p-4 rounded-2xl shadow-sm border ${!u.is_approved ? 'border-amber-300 ring-1 ring-amber-200' : 'border-slate-100'} space-y-3">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-sm">${isSelf ? '👑' : (u.is_approved ? '👤' : '⏳')}</span>
+                  <p class="text-xs font-extrabold text-slate-800 truncate">${u.email}</p>
+                </div>
+                <p class="text-[11px] mt-0.5 font-semibold ${isSelf ? 'text-indigo-600' : (u.is_approved ? 'text-emerald-600' : 'text-amber-600')}">
+                  ${isSelf ? 'Quản trị viên hệ thống' : (u.is_approved ? `Đã cấp quyền • ${userClasses.length} lớp` : 'Đang chờ bạn phê duyệt')}
+                </p>
               </div>
-              <p class="text-[11px] text-indigo-700 mt-0.5 truncate">Người tạo: ${ownerEmail}</p>
+              ${isSelf ? '' : `
+                <button onclick="toggleUserApproval('${u.user_id}', ${!u.is_approved})" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold ${u.is_approved ? 'bg-rose-50 text-rose-600 border border-rose-200' : 'bg-emerald-600 text-white shadow-sm'}">
+                  ${u.is_approved ? '🚫 Khóa quyền' : '✅ Duyệt ngay'}
+                </button>
+              `}
             </div>
-            <span class="text-xs font-bold text-indigo-600 shrink-0">Xem & Xuất Excel →</span>
+
+            <div class="space-y-1.5">
+              ${classesHtml}
+            </div>
           </div>
         `;
       }).join('');
@@ -838,6 +978,12 @@
         openClass(currentClass);
         return;
       }
+      // Nếu Admin đang xem lớp của giáo viên khác thì quay lại Bảng Quản trị
+      if (currentClass && currentClass._ownerEmail && currentClass._ownerEmail.toLowerCase() !== currentUser.email.toLowerCase()) {
+        currentClass = null;
+        openAdminDashboard();
+        return;
+      }
       currentClass = null;
       document.getElementById('headerTitle').textContent = 'Điểm Danh Lớp Học';
       document.getElementById('btnBack').classList.add('hidden');
@@ -847,6 +993,7 @@
 
     async function loadClasses() {
       const listEl = document.getElementById('classList');
+      // Chỉ tải các lớp do chính tài khoản đang đăng nhập tạo
       const { data, error } = await db
         .from('classes')
         .select('*')
@@ -928,21 +1075,35 @@
       document.getElementById('headerTitle').textContent = cls.name;
       document.getElementById('btnBack').classList.remove('hidden');
 
+      // Hiển thị banner nếu Admin đang xem lớp của tài khoản khác
+      const ownerBanner = document.getElementById('viewingOwnerBanner');
+      if (cls._ownerEmail && cls._ownerEmail.toLowerCase() !== currentUser.email.toLowerCase()) {
+        document.getElementById('viewingOwnerEmail').textContent = cls._ownerEmail;
+        ownerBanner.classList.remove('hidden');
+      } else {
+        ownerBanner.classList.add('hidden');
+      }
+
       const isGvcn = cType === 'gvcn';
       document.getElementById('btnOpenEmulation').classList.toggle('hidden', !isGvcn);
       document.getElementById('btnOpenEvaluation').classList.toggle('hidden', !isGvcn);
       clearExcelPreview();
 
+      const dropHint = document.getElementById('excelDropFilterHint');
       const guideEl = document.getElementById('bulkGuideText');
       const bulkArea = document.getElementById('bulkNames');
+
       if (cType === 'clb') {
-        guideEl.innerHTML = `Mẫu: <code class="bg-slate-100 px-1 rounded text-indigo-700">Tên HS | Lớp (VD: 2A1) | Tên bố/mẹ | SĐT | Email</code>`;
-        bulkArea.placeholder = "Nguyễn Văn An | 2A1 | Nguyễn Văn Hùng | 0912345678 | hung@gmail.com\nTrần Thị Bình | 3B2 | Lê Thị Hoa | 0987654321 |";
+        dropHint.textContent = 'Mục CLB tự động lọc lấy đúng 3 cột: Họ và tên, Ngày sinh, Lớp (bỏ qua tên bố mẹ, email, SĐT)';
+        guideEl.innerHTML = `Mẫu CLB: <code class="bg-slate-100 px-1 rounded text-indigo-700">Họ và tên | Ngày sinh | Lớp (VD: 2A1)</code>`;
+        bulkArea.placeholder = "Nguyễn Văn An | 12/05/2018 | 2A1\nTrần Thị Bình | 20/08/2017 | 3B2";
       } else if (cType === 'uni') {
-        guideEl.innerHTML = `Mẫu: <code class="bg-slate-100 px-1 rounded text-indigo-700">Họ tên SV | Mã SV | Lớp (VD: K17A) | SĐT | Email</code>`;
+        dropHint.textContent = 'Mục Đại học tự động lọc lấy: Họ và tên, Mã SV, Lớp (K17A, K17B...), SĐT, Email';
+        guideEl.innerHTML = `Mẫu Đại học: <code class="bg-slate-100 px-1 rounded text-indigo-700">Họ tên SV | Mã SV | Lớp (VD: K17A) | SĐT | Email</code>`;
         bulkArea.placeholder = "Nguyễn Văn An | 22510101 | K17A | 0912345678 | an@gmail.com\nTrần Thị Bình | 22510205 | K17B | 0987654321 |";
       } else {
-        guideEl.innerHTML = `Mẫu: <code class="bg-slate-100 px-1 rounded text-indigo-700">Tên HS | Ngày sinh | Tên bố/mẹ | SĐT | Email PH</code>`;
+        dropHint.textContent = 'Mục GVCN tự động lọc lấy: Họ và tên, Ngày sinh, Bố/Mẹ, SĐT, Email phụ huynh';
+        guideEl.innerHTML = `Mẫu GVCN: <code class="bg-slate-100 px-1 rounded text-indigo-700">Tên HS | Ngày sinh | Tên bố/mẹ | SĐT | Email PH</code>`;
         bulkArea.placeholder = "Nguyễn Văn An | 12/05/2018 | Nguyễn Văn Hùng | 0912345678 | hung@gmail.com\nTrần Thị Bình | 20/08/2018 | Lê Thị Hoa | 0987654321 | hoa@gmail.com";
       }
 
@@ -956,7 +1117,7 @@
     }
 
     // =========================================================
-    // ĐỌC & LỌC CHỌN 7 TRƯỜNG TỪ FILE EXCEL KÉO THẢ / TẢI LÊN
+    // ĐỌC & LỌC DỮ LIỆU TỪ FILE EXCEL KÉO THẢ / TẢI LÊN
     // =========================================================
     function normalizeHeader(str) {
       return String(str || '')
@@ -992,7 +1153,6 @@
       const combined = `${prevRowH}${h}`;
       if (!h && !prevRowH) return null;
 
-      // 1. Mã sinh viên / Mã học sinh
       if (
         h === 'masv' || h === 'msv' || h === 'mssv' || h === 'mahs' || h === 'maso' || h === 'ma' ||
         h.includes('masinhvien') || h.includes('masosinhvien') || h.includes('mahocsinh') ||
@@ -1002,7 +1162,6 @@
         return 'code';
       }
 
-      // 2. Họ và tên đầy đủ
       if (
         h.includes('hovaten') || h === 'hoten' || h === 'tenhocsinh' || h === 'tensinhvien' ||
         h === 'tenhv' || h === 'tensv' || h === 'tenhs' || h === 'fullname' ||
@@ -1011,7 +1170,6 @@
         return 'fullname';
       }
 
-      // 3. Họ đệm & Tên tách 2 cột
       if (h === 'ho' || h === 'hodem' || h === 'holot' || h === 'lastname' || h === 'surname') {
         return 'lastname';
       }
@@ -1019,7 +1177,6 @@
         return 'firstname';
       }
 
-      // 4. Ngày sinh
       if (
         h.includes('ngaysinh') || h.includes('ngaythangnamsinh') || h === 'namsinh' ||
         h === 'ngaythangsinh' || h === 'dob' || h.includes('birthday') || h.includes('dateofbirth') ||
@@ -1028,7 +1185,6 @@
         return 'dob';
       }
 
-      // 5. Lớp
       if (
         h === 'lop' || h === 'lopgoc' || h === 'lophanhchinh' || h === 'lopsinhhoat' ||
         h === 'tenlop' || h === 'malop' || h === 'lopql' || h === 'lophoc' || h === 'class' ||
@@ -1037,7 +1193,6 @@
         return 'sub_class';
       }
 
-      // 6. Bố / Mẹ / Phụ huynh
       if (
         h.includes('bome') || h.includes('phuhuynh') || h.includes('hotenbo') || h.includes('hotenme') ||
         h.includes('tenbo') || h.includes('tenme') || h.includes('chame') || h.includes('giamho') ||
@@ -1046,7 +1201,6 @@
         return 'parent';
       }
 
-      // 7. Số điện thoại
       if (
         h === 'sdt' || h === 'dt' || h.includes('sodienthoai') || h.includes('dienthoai') ||
         h.includes('didong') || h.includes('phone') || h.includes('mobile') || h === 'tel' ||
@@ -1055,7 +1209,6 @@
         return 'phone';
       }
 
-      // 8. Email
       if (
         h.includes('email') || h.includes('gmail') || h === 'mail' || h.includes('thudientu') ||
         combined.includes('email')
@@ -1079,7 +1232,6 @@
             return alert('File Excel không có dữ liệu!');
           }
 
-          // Quét tối đa 20 dòng đầu để tìm dòng tiêu đề (kể cả tiêu đề 2 tầng)
           let headerRowIdx = -1;
           for (let r = 0; r < Math.min(20, rawRows.length); r++) {
             const normCells = rawRows[r].map(normalizeHeader);
@@ -1094,7 +1246,7 @@
           }
 
           if (headerRowIdx === -1) {
-            return alert('Không tìm thấy cột "Họ và tên" hoặc "Mã sinh viên" trong file Excel! Vui lòng kiểm tra lại tiêu đề bảng.');
+            return alert('Không tìm thấy cột "Họ và tên" hoặc "Mã sinh viên" trong file Excel!');
           }
 
           const maxCols = Math.max(
@@ -1121,7 +1273,9 @@
             else if (detected === 'email' && idxEmail === -1) idxEmail = i;
           }
 
+          const cType = currentClass.class_type || 'gvcn';
           const extracted = [];
+
           for (let r = headerRowIdx + 1; r < rawRows.length; r++) {
             const cells = rawRows[r];
             if (!cells || cells.length === 0) continue;
@@ -1139,7 +1293,6 @@
 
             const codeVal = idxCode !== -1 ? String(cells[idxCode] || '').trim() : '';
 
-            // Bỏ qua dòng trống, dòng đánh số cột (1, 2, 3...) hoặc dòng tổng kết
             if (!fullName && !codeVal) continue;
             const lowerName = fullName.toLowerCase();
             if (
@@ -1150,17 +1303,32 @@
               continue;
             }
 
-            extracted.push({
-              class_id: currentClass.id,
-              user_id: currentClass.user_id,
-              name: fullName || `SV ${codeVal}`,
-              student_code: codeVal,
-              sub_class: idxClass !== -1 ? String(cells[idxClass] || '').trim() : '',
-              dob: idxDob !== -1 ? formatExcelDateCell(cells[idxDob]) : '',
-              parent_name: idxParent !== -1 ? String(cells[idxParent] || '').trim() : '',
-              phone: idxPhone !== -1 ? String(cells[idxPhone] || '').trim() : '',
-              parent_email: idxEmail !== -1 ? String(cells[idxEmail] || '').trim() : ''
-            });
+            // Mục CLB chỉ lấy đúng Họ tên, Ngày sinh, Tên lớp (bỏ qua tên bố mẹ, email, SĐT)
+            if (cType === 'clb') {
+              extracted.push({
+                class_id: currentClass.id,
+                user_id: currentClass.user_id,
+                name: fullName,
+                dob: idxDob !== -1 ? formatExcelDateCell(cells[idxDob]) : '',
+                sub_class: idxClass !== -1 ? String(cells[idxClass] || '').trim() : '',
+                student_code: '',
+                parent_name: '',
+                phone: '',
+                parent_email: ''
+              });
+            } else {
+              extracted.push({
+                class_id: currentClass.id,
+                user_id: currentClass.user_id,
+                name: fullName || `SV ${codeVal}`,
+                student_code: codeVal,
+                sub_class: idxClass !== -1 ? String(cells[idxClass] || '').trim() : '',
+                dob: idxDob !== -1 ? formatExcelDateCell(cells[idxDob]) : '',
+                parent_name: idxParent !== -1 ? String(cells[idxParent] || '').trim() : '',
+                phone: idxPhone !== -1 ? String(cells[idxPhone] || '').trim() : '',
+                parent_email: idxEmail !== -1 ? String(cells[idxEmail] || '').trim() : ''
+              });
+            }
           }
 
           if (extracted.length === 0) {
@@ -1233,10 +1401,8 @@
             class_id: currentClass.id,
             user_id: currentClass.user_id,
             name: parts[0] || '',
-            sub_class: parts[1] || '',
-            parent_name: parts[2] || '',
-            phone: parts[3] || '',
-            parent_email: parts[4] || ''
+            dob: parts[1] || '',
+            sub_class: parts[2] || ''
           };
         } else if (cType === 'uni') {
           return {
@@ -1297,12 +1463,13 @@
 
       const cType = currentClass.class_type || 'gvcn';
       listEl.innerHTML = students.map((st, idx) => {
-        const hasFace = st.face_descriptor && st.face_descriptor.length > 0;
+        const descList = parseStudentDescriptors(st.face_descriptor);
+        const faceCount = descList.length;
         let subInfo = '';
         if (cType === 'clb') {
-          subInfo = [st.sub_class ? `Lớp: ${st.sub_class}` : '', st.parent_name, st.phone, st.parent_email].filter(Boolean).join(' • ');
+          subInfo = [st.sub_class ? `Lớp: ${st.sub_class}` : '', st.dob ? `NS: ${st.dob}` : ''].filter(Boolean).join(' • ');
         } else if (cType === 'uni') {
-          subInfo = [st.student_code ? `MSV: ${st.student_code}` : '', st.sub_class ? `Lớp: ${st.sub_class}` : '', st.phone, st.parent_email].filter(Boolean).join(' • ');
+          subInfo = [st.student_code ? `MSV: ${st.student_code}` : '', st.sub_class ? `Lớp: ${st.sub_class}` : '', st.phone].filter(Boolean).join(' • ');
         } else {
           subInfo = [st.dob, st.parent_name, st.phone, st.parent_email].filter(Boolean).join(' • ');
         }
@@ -1314,8 +1481,8 @@
               <div class="min-w-0 flex-1">
                 <p class="font-semibold text-slate-800 text-sm truncate">${st.name}</p>
                 ${subInfo ? `<p class="text-[11px] text-indigo-700 font-medium truncate">${subInfo}</p>` : ''}
-                <span class="text-[11px] ${hasFace ? 'text-emerald-600 font-medium' : 'text-amber-500'}">
-                  ${hasFace ? '✓ Đã có ảnh mẫu' : '⚠ Chưa có ảnh mẫu'}
+                <span class="text-[11px] ${faceCount > 0 ? 'text-emerald-600 font-medium' : 'text-amber-500'}">
+                  ${faceCount > 0 ? `✓ Đã có ${faceCount} ảnh mẫu` : '⚠ Chưa có ảnh mẫu'}
                 </span>
               </div>
             </div>
@@ -1323,8 +1490,8 @@
               <button onclick="openEditStudent('${st.id}')" class="p-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs" title="Sửa thông tin">
                 ✏️
               </button>
-              <button onclick="triggerFaceRegister('${st.id}')" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold ${hasFace ? 'bg-slate-100 text-slate-700' : 'bg-indigo-600 text-white'}">
-                ${hasFace ? 'Đổi ảnh' : '📸 Mẫu'}
+              <button onclick="openFaceSamplesModal('${st.id}')" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold ${faceCount > 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-indigo-600 text-white'}">
+                ${faceCount > 0 ? `+ Mẫu (${faceCount})` : '📸 Mẫu'}
               </button>
               <button onclick="deleteStudent('${st.id}', '${st.name.replace(/'/g, "\\'")}')" class="p-1.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold" title="Xóa">
                 ✕
@@ -1344,8 +1511,9 @@
       document.getElementById('fieldEditCode').classList.toggle('hidden', cType !== 'uni');
       document.getElementById('fieldEditSubClass').classList.toggle('hidden', cType === 'gvcn');
       document.getElementById('fieldEditDob').classList.toggle('hidden', cType === 'uni');
-      document.getElementById('fieldEditParent').classList.toggle('hidden', cType === 'uni');
-      document.getElementById('fieldEditEmail').classList.remove('hidden');
+      document.getElementById('fieldEditParent').classList.toggle('hidden', cType !== 'gvcn');
+      document.getElementById('fieldEditPhone').classList.toggle('hidden', cType === 'clb');
+      document.getElementById('fieldEditEmail').classList.toggle('hidden', cType === 'clb');
 
       document.getElementById('lblEditSubClass').textContent = cType === 'uni'
         ? 'Lớp hành chính (VD: K17A, K17B)'
@@ -1397,6 +1565,80 @@
       const { error } = await db.from('students').delete().eq('id', studentId);
       if (error) return alert('Lỗi xóa: ' + error.message);
       loadStudents();
+    }
+
+    // =========================================================
+    // QUẢN LÝ NHIỀU ẢNH MẪU KHUÔN MẶT CHO MỖI HỌC SINH
+    // =========================================================
+    function openFaceSamplesModal(studentId) {
+      if (!modelsLoaded) return alert('AI đang tải, vui lòng đợi vài giây rồi thử lại!');
+      const st = students.find(s => s.id === studentId);
+      if (!st) return;
+      registeringStudentId = studentId;
+      const existingList = parseStudentDescriptors(st.face_descriptor);
+      document.getElementById('faceModalStudentName').textContent = st.name;
+      document.getElementById('faceModalCountText').textContent = `Hiện đang lưu ${existingList.length}/5 ảnh mẫu khuôn mặt`;
+      document.getElementById('btnClearFaceSamples').classList.toggle('hidden', existingList.length === 0);
+      document.getElementById('faceSamplesModal').classList.remove('hidden');
+    }
+
+    function closeFaceSamplesModal() {
+      registeringStudentId = null;
+      document.getElementById('faceSamplesModal').classList.add('hidden');
+    }
+
+    async function clearAllFaceSamples() {
+      if (!registeringStudentId) return;
+      if (!confirm('Xóa toàn bộ ảnh mẫu khuôn mặt của người này để chụp/chọn lại từ đầu?')) return;
+      const { error } = await db.from('students').update({ face_descriptor: [] }).eq('id', registeringStudentId);
+      if (error) return alert('Lỗi xóa ảnh mẫu: ' + error.message);
+      await loadStudents();
+      openFaceSamplesModal(registeringStudentId);
+    }
+
+    async function handleFaceRegister(event) {
+      const files = Array.from(event.target.files || []);
+      if (files.length === 0 || !registeringStudentId) return;
+
+      const st = students.find(s => s.id === registeringStudentId);
+      if (!st) return;
+
+      const currentDescriptors = parseStudentDescriptors(st.face_descriptor);
+      let addedCount = 0;
+
+      try {
+        const options = new faceapi.SsdMobilenetv1Options({ minConfidence: 0.45 });
+        for (const file of files) {
+          if (currentDescriptors.length >= 5) break;
+          const img = await faceapi.bufferToImage(file);
+          const detection = await faceapi.detectSingleFace(img, options).withFaceLandmarks().withFaceDescriptor();
+          if (detection) {
+            currentDescriptors.push(Array.from(detection.descriptor));
+            addedCount++;
+          }
+        }
+
+        if (addedCount === 0) {
+          alert('Không tìm thấy khuôn mặt rõ nét trong ảnh vừa chọn! Vui lòng chọn ảnh chính diện, đủ sáng và chỉ có 1 khuôn mặt.');
+          return;
+        }
+
+        const { error } = await db
+          .from('students')
+          .update({ face_descriptor: currentDescriptors })
+          .eq('id', registeringStudentId);
+
+        if (error) throw error;
+        alert(`✅ Đã thêm thành công ${addedCount} ảnh mẫu! (Tổng cộng: ${currentDescriptors.length}/5 ảnh mẫu)`);
+        await loadStudents();
+        if (registeringStudentId) {
+          openFaceSamplesModal(registeringStudentId);
+        }
+      } catch (err) {
+        alert('Lỗi xử lý ảnh mẫu: ' + err.message);
+      } finally {
+        event.target.value = '';
+      }
     }
 
     // =========================================================
@@ -1587,15 +1829,7 @@
         const finalScore = 100 + netDelta;
         const award = getAwardLevel(netDelta);
         const detailText = logs.map(l => `${l.date.slice(5)}: ${l.reason} (${l.points > 0 ? '+' + l.points : l.points})`).join('; ');
-        return {
-          student: st,
-          plusPts,
-          minusPts,
-          netDelta,
-          finalScore,
-          award,
-          detailText
-        };
+        return { student: st, plusPts, minusPts, netDelta, finalScore, award, detailText };
       });
 
       summary.sort((a, b) => b.finalScore - a.finalScore);
@@ -1633,22 +1867,15 @@
       }).join('');
     }
 
-    function exportEmulationMonthlyExcel() {
+    function prepareEmulationExcel(isPreview) {
       const monthVal = document.getElementById('emuMonthInput').value;
       if (!monthVal) return alert('Vui lòng chọn tháng!');
       const [yearStr, monthStr] = monthVal.split('-');
       const ranking = computeMonthlyEmulationSummary();
 
       const headers = [
-        'Hạng',
-        'Tên Học sinh',
-        'Lớp',
-        'Điểm gốc',
-        'Tổng điểm cộng',
-        'Tổng điểm trừ',
-        'Tổng điểm thi đua',
-        'Mức độ khen thưởng',
-        'Chi tiết nhận xét cộng/trừ trong tháng'
+        'Hạng', 'Tên Học sinh', 'Lớp', 'Điểm gốc', 'Tổng điểm cộng',
+        'Tổng điểm trừ', 'Tổng điểm thi đua', 'Mức độ khen thưởng', 'Chi tiết nhận xét trong tháng'
       ];
 
       const aoaData = [headers];
@@ -1668,21 +1895,20 @@
 
       const worksheet = XLSX.utils.aoa_to_sheet(aoaData);
       worksheet['!cols'] = [
-        { wch: 7 },
-        { wch: 25 },
-        { wch: 11 },
-        { wch: 10 },
-        { wch: 15 },
-        { wch: 14 },
-        { wch: 18 },
-        { wch: 24 },
-        { wch: 45 }
+        { wch: 7 }, { wch: 25 }, { wch: 11 }, { wch: 10 },
+        { wch: 15 }, { wch: 14 }, { wch: 18 }, { wch: 24 }, { wch: 45 }
       ];
 
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, worksheet, `ThiDua_${monthStr}_${yearStr}`);
       const safeClassName = currentClass.name.replace(/[^a-zA-Z0-9\u00C0-\u1EF9]/g, '_');
-      XLSX.writeFile(workbook, `ThiDua_KhenThuong_${safeClassName}_Thang_${monthStr}_${yearStr}.xlsx`);
+      const fileName = `ThiDua_KhenThuong_${safeClassName}_Thang_${monthStr}_${yearStr}.xlsx`;
+
+      if (isPreview) {
+        openExcelOutputPreview(workbook, aoaData, fileName, `Bảng Thi Đua & Khen Thưởng Tháng ${monthStr}/${yearStr}`);
+      } else {
+        XLSX.writeFile(workbook, fileName);
+      }
     }
 
     // ==========================================
@@ -1779,39 +2005,8 @@
     }
 
     // ==========================================
-    // NHẬN DIỆN KHUÔN MẶT & ĐIỂM DANH
-    // ==========================================
-    function triggerFaceRegister(studentId) {
-      if (!modelsLoaded) return alert('AI đang tải, vui lòng đợi vài giây rồi thử lại!');
-      registeringStudentId = studentId;
-      document.getElementById('faceRegisterInput').click();
-    }
-
-    async function handleFaceRegister(event) {
-      const file = event.target.files[0];
-      if (!file || !registeringStudentId) return;
-      try {
-        const img = await faceapi.bufferToImage(file);
-        const options = new faceapi.SsdMobilenetv1Options({ minConfidence: 0.4 });
-        const detection = await faceapi.detectSingleFace(img, options).withFaceLandmarks().withFaceDescriptor();
-        if (!detection) {
-          alert('Không tìm thấy khuôn mặt rõ nét trong ảnh! Vui lòng chụp lại chính diện và đủ sáng.');
-          event.target.value = '';
-          return;
-        }
-        const descriptorArray = Array.from(detection.descriptor);
-        const { error } = await db.from('students').update({ face_descriptor: descriptorArray }).eq('id', registeringStudentId);
-        if (error) throw error;
-        alert('✅ Đã lưu khuôn mặt mẫu thành công!');
-        loadStudents();
-      } catch (err) {
-        alert('Lỗi xử lý ảnh: ' + err.message);
-      } finally {
-        event.target.value = '';
-        registeringStudentId = null;
-      }
-    }
-
+    // ĐIỂM DANH BẰNG KHUÔN MẶT (KHÓA NGƯỠNG CHẶT CHẼ 0.46)
+    // =========================================================
     function openAttendanceMode() {
       presentSet.clear();
       document.getElementById('canvasWrapper').classList.add('hidden');
@@ -1850,7 +2045,7 @@
       offCanvas.width = Math.round(img.width * scale);
       offCanvas.height = Math.round(img.height * scale);
       const ctx = offCanvas.getContext('2d');
-      ctx.filter = 'contrast(1.12) brightness(1.04)';
+      ctx.filter = 'contrast(1.1) brightness(1.03)';
       ctx.drawImage(img, 0, 0, offCanvas.width, offCanvas.height);
       return offCanvas;
     }
@@ -1862,19 +2057,27 @@
 
       const statusEl = document.getElementById('scanStatus');
       statusEl.classList.remove('hidden');
-      statusEl.textContent = '⏳ AI đang tăng nét ảnh & quét toàn bộ khuôn mặt...';
+      statusEl.textContent = '⏳ AI đang quét và đối chiếu chính xác từng khuôn mặt...';
 
       try {
-        const labeledDescriptors = students
-          .filter(st => st.face_descriptor && st.face_descriptor.length > 0)
-          .map(st => new faceapi.LabeledFaceDescriptors(st.id, [new Float32Array(st.face_descriptor)]));
+        // Nạp toàn bộ danh sách ảnh mẫu (hỗ trợ 1–5 ảnh mẫu mỗi học sinh)
+        const labeledDescriptors = [];
+        students.forEach(st => {
+          const descList = parseStudentDescriptors(st.face_descriptor);
+          if (descList.length > 0) {
+            const floatArrays = descList.map(arr => new Float32Array(arr));
+            labeledDescriptors.push(new faceapi.LabeledFaceDescriptors(st.id, floatArrays));
+          }
+        });
 
         if (labeledDescriptors.length === 0) {
           statusEl.textContent = '⚠ Chưa có thành viên nào đăng ký khuôn mặt mẫu!';
           return;
         }
 
-        const faceMatcher = new faceapi.FaceMatcher(labeledDescriptors, 0.62);
+        // Siết chặt ngưỡng khoảng cách xuống 0.46 để loại bỏ hoàn toàn người lạ
+        const STRICT_THRESHOLD = 0.46;
+        const faceMatcher = new faceapi.FaceMatcher(labeledDescriptors, STRICT_THRESHOLD);
         const img = await faceapi.bufferToImage(file);
         const enhancedSource = createEnhancedScanCanvas(img);
 
@@ -1882,28 +2085,51 @@
         const displaySize = { width: img.width, height: img.height };
         faceapi.matchDimensions(canvas, displaySize);
 
-        const detectOptions = new faceapi.SsdMobilenetv1Options({ minConfidence: 0.32, maxResults: 100 });
+        const detectOptions = new faceapi.SsdMobilenetv1Options({ minConfidence: 0.45, maxResults: 100 });
         const detections = await faceapi.detectAllFaces(enhancedSource, detectOptions).withFaceLandmarks().withFaceDescriptors();
         const resizedDetections = faceapi.resizeResults(detections, displaySize);
+
+        // Chống gán trùng 1 học sinh cho nhiều khuôn mặt trong cùng bức ảnh (chọn mặt giống nhất)
+        const bestMatchPerStudent = new Map();
+        const rawMatches = resizedDetections.map((d, idx) => {
+          const match = faceMatcher.findBestMatch(d.descriptor);
+          if (match.label !== 'unknown' && match.distance <= STRICT_THRESHOLD) {
+            const prev = bestMatchPerStudent.get(match.label);
+            if (!prev || match.distance < prev.distance) {
+              bestMatchPerStudent.set(match.label, { idx, distance: match.distance });
+            }
+          }
+          return match;
+        });
 
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0);
 
         let matchedCount = 0;
-        resizedDetections.forEach(d => {
-          const match = faceMatcher.findBestMatch(d.descriptor);
+        let unknownCount = 0;
+
+        resizedDetections.forEach((d, idx) => {
+          const match = rawMatches[idx];
           const box = d.detection.box;
-          let label = 'Chưa nhận ra';
+          let label = 'Người lạ / Chưa rõ';
           let color = '#f43f5e';
 
-          if (match.label !== 'unknown') {
+          const isAcceptedWinner =
+            match.label !== 'unknown' &&
+            match.distance <= STRICT_THRESHOLD &&
+            bestMatchPerStudent.get(match.label)?.idx === idx;
+
+          if (isAcceptedWinner) {
             const student = students.find(s => s.id === match.label);
             if (student) {
               presentSet.add(student.id);
-              label = formatStudentBadgeText(student);
+              const confidencePct = Math.max(0, Math.min(100, Math.round((1 - match.distance) * 100)));
+              label = `${formatStudentBadgeText(student)} (${confidencePct}%)`;
               color = '#10b981';
               matchedCount++;
             }
+          } else {
+            unknownCount++;
           }
 
           ctx.strokeStyle = color;
@@ -1917,7 +2143,7 @@
         });
 
         document.getElementById('canvasWrapper').classList.remove('hidden');
-        statusEl.textContent = `✅ Quét được ${detections.length} khuôn mặt, khớp ${matchedCount} người! (Có thể chụp thêm góc khác hoặc chạm tên bên dưới để bổ sung)`;
+        statusEl.textContent = `✅ Nhận diện chuẩn ${matchedCount} thành viên lớp${unknownCount > 0 ? ` • Bỏ qua ${unknownCount} khuôn mặt người lạ` : ''}!`;
         renderAttendanceChecklist();
       } catch (err) {
         statusEl.textContent = '❌ Lỗi quét ảnh: ' + err.message;
@@ -1944,6 +2170,9 @@
       openClass(currentClass);
     }
 
+    // =========================================================
+    // LỊCH SỬ, XEM TRƯỚC BẢNG EXCEL & XUẤT FILE (3 MỤC)
+    // =========================================================
     function openHistoryMode() {
       const today = new Date().toISOString().split('T')[0];
       document.getElementById('historyDateInput').value = today;
@@ -1958,7 +2187,7 @@
         noteEl.textContent = 'Xuất toàn bộ các buổi học phần theo cột B1 (ngày), B2 (ngày), B3 (ngày)... kèm Mã SV và Lớp hành chính.';
       } else if (cType === 'clb') {
         monthRow.classList.remove('hidden');
-        noteEl.textContent = 'Xuất bảng điểm danh CLB theo tháng, hiển thị rõ Lớp chính khóa của từng học sinh và Thứ/Ngày.';
+        noteEl.textContent = 'Xuất bảng điểm danh CLB theo từng buổi B1 (ngày), B2 (ngày), B3 (ngày)... gồm Họ tên, Lớp, Ngày sinh.';
       } else {
         monthRow.classList.remove('hidden');
         noteEl.textContent = 'Xuất sổ điểm danh GVCN theo tháng, tiêu đề cột tự động ghi rõ Thứ mấy & Ngày (VD: Thứ 2 (02/12)).';
@@ -2005,18 +2234,21 @@
       return `${thu} (${day}/${month})`;
     }
 
-    async function exportExcelByClassType() {
+    async function prepareExcelExport(isPreview) {
       if (students.length === 0) return alert('Danh sách lớp đang trống!');
       const cType = currentClass.class_type || 'gvcn';
 
       if (cType === 'uni') {
-        await exportUniversityExcel();
+        await buildUniversityExcel(isPreview);
+      } else if (cType === 'clb') {
+        await buildClubExcel(isPreview);
       } else {
-        await exportMonthlyGvcnOrClbExcel(cType);
+        await buildGvcnMonthlyExcel(isPreview);
       }
     }
 
-    async function exportMonthlyGvcnOrClbExcel(cType) {
+    // MỤC 1: GVCN (THEO THÁNG, THỨ & NGÀY)
+    async function buildGvcnMonthlyExcel(isPreview) {
       const monthVal = document.getElementById('exportMonthInput').value;
       if (!monthVal) return alert('Vui lòng chọn tháng cần xuất!');
 
@@ -2043,10 +2275,7 @@
         statusMap.set(`${rec.student_id}_${dayNum}`, rec.status);
       });
 
-      const headers = cType === 'clb'
-        ? ['STT', 'Tên Học sinh', 'Lớp', 'CLB', 'Tên bố/mẹ', 'SĐT']
-        : ['STT', 'Tên Học sinh', 'Lớp', 'Ngày sinh', 'Tên bố/mẹ', 'SĐT'];
-
+      const headers = ['STT', 'Tên Học sinh', 'Lớp', 'Ngày sinh', 'Tên bố/mẹ', 'SĐT'];
       for (let d = 1; d <= daysInMonth; d++) {
         headers.push(getVietnameseDayHeader(year, month, d));
       }
@@ -2055,10 +2284,7 @@
       const aoaData = [headers];
 
       students.forEach((st, idx) => {
-        const row = cType === 'clb'
-          ? [idx + 1, st.name || '', st.sub_class || '', currentClass.name || '', st.parent_name || '', st.phone || '']
-          : [idx + 1, st.name || '', currentClass.name || '', st.dob || '', st.parent_name || '', st.phone || ''];
-
+        const row = [idx + 1, st.name || '', currentClass.name || '', st.dob || '', st.parent_name || '', st.phone || ''];
         let presentTotal = 0;
         let absentTotal = 0;
 
@@ -2080,17 +2306,8 @@
       });
 
       const worksheet = XLSX.utils.aoa_to_sheet(aoaData);
-      const cols = [
-        { wch: 5 },
-        { wch: 25 },
-        { wch: 11 },
-        { wch: 14 },
-        { wch: 22 },
-        { wch: 14 }
-      ];
-      for (let d = 1; d <= daysInMonth; d++) {
-        cols.push({ wch: 13 });
-      }
+      const cols = [{ wch: 5 }, { wch: 25 }, { wch: 11 }, { wch: 14 }, { wch: 22 }, { wch: 14 }];
+      for (let d = 1; d <= daysInMonth; d++) cols.push({ wch: 13 });
       cols.push({ wch: 9 }, { wch: 8 }, { wch: 24 });
       worksheet['!cols'] = cols;
 
@@ -2098,10 +2315,98 @@
       XLSX.utils.book_append_sheet(workbook, worksheet, `Thang_${monthStr}_${yearStr}`);
 
       const safeClassName = currentClass.name.replace(/[^a-zA-Z0-9\u00C0-\u1EF9]/g, '_');
-      XLSX.writeFile(workbook, `SoDiemDanh_${safeClassName}_Thang_${monthStr}_${yearStr}.xlsx`);
+      const fileName = `SoDiemDanh_${safeClassName}_Thang_${monthStr}_${yearStr}.xlsx`;
+
+      if (isPreview) {
+        openExcelOutputPreview(workbook, aoaData, fileName, `Sổ Điểm Danh GVCN - ${currentClass.name} (Tháng ${monthStr}/${yearStr})`);
+      } else {
+        XLSX.writeFile(workbook, fileName);
+      }
     }
 
-    async function exportUniversityExcel() {
+    // MỤC 2: CLB (CHỈ LẤY HỌ TÊN, LỚP, NGÀY SINH & XUẤT THEO BUỔI B1, B2, B3...)
+    async function buildClubExcel(isPreview) {
+      const monthVal = document.getElementById('exportMonthInput').value;
+      let query = db.from('attendance').select('*').eq('class_id', currentClass.id).order('date', { ascending: true });
+
+      if (monthVal) {
+        const [yearStr, monthStr] = monthVal.split('-');
+        const daysInMonth = new Date(parseInt(yearStr, 10), parseInt(monthStr, 10), 0).getDate();
+        query = query.gte('date', `${monthVal}-01`).lte('date', `${monthVal}-${String(daysInMonth).padStart(2, '0')}`);
+      }
+
+      const { data, error } = await query;
+      if (error) return alert('Lỗi tải dữ liệu CLB: ' + error.message);
+
+      const uniqueDates = Array.from(new Set((data || []).map(r => r.date))).sort();
+      if (uniqueDates.length === 0) {
+        return alert('CLB này chưa có buổi điểm danh nào được lưu trong khoảng thời gian đã chọn!');
+      }
+
+      const statusMap = new Map();
+      (data || []).forEach(rec => {
+        statusMap.set(`${rec.student_id}_${rec.date}`, rec.status);
+      });
+
+      const headers = ['STT', 'Họ và tên', 'Lớp', 'Ngày sinh', 'Câu lạc bộ'];
+      uniqueDates.forEach((dateStr, i) => {
+        const [, m, d] = dateStr.split('-');
+        headers.push(`B${i + 1} (${parseInt(d, 10)}/${parseInt(m, 10)})`);
+      });
+      headers.push('Có mặt', 'Vắng', 'Ghi chú');
+
+      const aoaData = [headers];
+
+      students.forEach((st, idx) => {
+        const row = [
+          idx + 1,
+          st.name || '',
+          st.sub_class || '',
+          st.dob || '',
+          currentClass.name || ''
+        ];
+
+        let presentTotal = 0;
+        let absentTotal = 0;
+
+        uniqueDates.forEach(dateStr => {
+          const stt = statusMap.get(`${st.id}_${dateStr}`);
+          if (stt === 'present') {
+            row.push('✓');
+            presentTotal++;
+          } else if (stt === 'absent') {
+            row.push('V');
+            absentTotal++;
+          } else {
+            row.push('');
+          }
+        });
+
+        row.push(presentTotal, absentTotal, st.note || '');
+        aoaData.push(row);
+      });
+
+      const worksheet = XLSX.utils.aoa_to_sheet(aoaData);
+      const cols = [{ wch: 5 }, { wch: 25 }, { wch: 11 }, { wch: 14 }, { wch: 18 }];
+      uniqueDates.forEach(() => cols.push({ wch: 12 }));
+      cols.push({ wch: 9 }, { wch: 8 }, { wch: 22 });
+      worksheet['!cols'] = cols;
+
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'DiemDanh_CLB');
+
+      const safeClassName = currentClass.name.replace(/[^a-zA-Z0-9\u00C0-\u1EF9]/g, '_');
+      const fileName = `DiemDanh_${safeClassName}${monthVal ? '_Thang_' + monthVal.replace('-', '_') : ''}.xlsx`;
+
+      if (isPreview) {
+        openExcelOutputPreview(workbook, aoaData, fileName, `Bảng Điểm Danh CLB - ${currentClass.name}`);
+      } else {
+        XLSX.writeFile(workbook, fileName);
+      }
+    }
+
+    // MỤC 3: ĐẠI HỌC (THEO BUỔI B1, B2, B3 KÈM NGÀY)
+    async function buildUniversityExcel(isPreview) {
       const { data, error } = await db
         .from('attendance')
         .select('*')
@@ -2160,14 +2465,7 @@
       });
 
       const worksheet = XLSX.utils.aoa_to_sheet(aoaData);
-      const cols = [
-        { wch: 5 },
-        { wch: 15 },
-        { wch: 25 },
-        { wch: 11 },
-        { wch: 20 },
-        { wch: 14 }
-      ];
+      const cols = [{ wch: 5 }, { wch: 15 }, { wch: 25 }, { wch: 11 }, { wch: 20 }, { wch: 14 }];
       uniqueDates.forEach(() => cols.push({ wch: 12 }));
       cols.push({ wch: 9 }, { wch: 8 }, { wch: 24 });
       worksheet['!cols'] = cols;
@@ -2176,7 +2474,69 @@
       XLSX.utils.book_append_sheet(workbook, worksheet, 'DiemDanh_HocPhan');
 
       const safeClassName = currentClass.name.replace(/[^a-zA-Z0-9\u00C0-\u1EF9]/g, '_');
-      XLSX.writeFile(workbook, `DiemDanh_${safeClassName}.xlsx`);
+      const fileName = `DiemDanh_${safeClassName}.xlsx`;
+
+      if (isPreview) {
+        openExcelOutputPreview(workbook, aoaData, fileName, `Bảng Điểm Danh Học Phần - ${currentClass.name}`);
+      } else {
+        XLSX.writeFile(workbook, fileName);
+      }
+    }
+
+    // HIỂN THỊ BẢNG XEM TRƯỚC EXCEL TRỰC QUAN
+    function openExcelOutputPreview(workbook, aoaData, fileName, titleText) {
+      pendingWorkbook = workbook;
+      pendingFileName = fileName;
+
+      document.getElementById('previewExcelTitle').textContent = titleText;
+      document.getElementById('previewExcelFileName').textContent = `Tên tệp: ${fileName} (${aoaData.length - 1} dòng dữ liệu)`;
+
+      const wrap = document.getElementById('previewExcelTableWrap');
+      if (!aoaData || aoaData.length === 0) {
+        wrap.innerHTML = `<p class="p-4 text-xs text-slate-500">Không có dữ liệu hiển thị.</p>`;
+      } else {
+        const headerCells = aoaData[0].map((h, colIdx) => `
+          <th class="px-2.5 py-2 text-left text-[11px] font-bold bg-emerald-50 text-emerald-900 border-b border-r border-slate-200 whitespace-nowrap ${colIdx === 1 ? 'sticky left-0 z-10 bg-emerald-100' : ''}">
+            ${h}
+          </th>
+        `).join('');
+
+        const bodyRows = aoaData.slice(1).map((row, rIdx) => {
+          const cellsHtml = row.map((val, colIdx) => {
+            let cellStyle = 'text-slate-700';
+            if (val === '✓') cellStyle = 'text-emerald-600 font-bold text-center bg-emerald-50/40';
+            else if (val === 'V') cellStyle = 'text-rose-600 font-bold text-center bg-rose-50/40';
+            else if (typeof val === 'number') cellStyle = 'text-center font-semibold text-slate-800';
+
+            const stickyName = colIdx === 1 ? 'sticky left-0 z-10 bg-white font-semibold text-slate-900' : '';
+            return `
+              <td class="px-2.5 py-1.5 text-xs border-b border-r border-slate-100 whitespace-nowrap ${cellStyle} ${stickyName}">
+                ${val ?? ''}
+              </td>
+            `;
+          }).join('');
+          return `<tr class="${rIdx % 2 === 1 ? 'bg-slate-50/50' : 'bg-white'}">${cellsHtml}</tr>`;
+        }).join('');
+
+        wrap.innerHTML = `
+          <table class="min-w-full border-collapse">
+            <thead><tr>${headerCells}</tr></thead>
+            <tbody>${bodyRows}</tbody>
+          </table>
+        `;
+      }
+
+      document.getElementById('excelOutputPreviewModal').classList.remove('hidden');
+    }
+
+    function closeExcelOutputPreview() {
+      document.getElementById('excelOutputPreviewModal').classList.add('hidden');
+    }
+
+    function downloadPreparedWorkbook() {
+      if (!pendingWorkbook || !pendingFileName) return;
+      XLSX.writeFile(pendingWorkbook, pendingFileName);
+      closeExcelOutputPreview();
     }
 
     setupExcelDragAndDrop();
