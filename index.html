@@ -35,6 +35,14 @@
     </div>
   </header>
 
+  <!-- Banner thông báo nóng dành riêng cho Admin khi đang mở App -->
+  <div id="adminLiveToast" class="hidden fixed top-16 left-4 right-4 max-w-lg mx-auto z-50 bg-amber-500 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center justify-between gap-2">
+    <div class="text-xs font-bold" id="adminLiveToastText">🔔 Có tài khoản mới đang chờ duyệt!</div>
+    <button onclick="openAdminDashboard(); hideAdminToast();" class="shrink-0 bg-white text-amber-900 font-extrabold px-3 py-1.5 rounded-xl text-xs">
+      Duyệt ngay
+    </button>
+  </div>
+
   <!-- Main Content -->
   <main class="flex-1 p-4 max-w-lg w-full mx-auto safe-bottom">
 
@@ -78,12 +86,12 @@
         <p class="text-xs text-slate-600 leading-relaxed">
           Tài khoản <strong id="pendingEmailText" class="text-indigo-700">...</strong> đã đăng ký thành công nhưng chưa được Quản trị viên kích hoạt quyền sử dụng.
         </p>
-        <p class="text-xs text-slate-500">
-          Vui lòng liên hệ trực tiếp tác giả ứng dụng để được cấp quyền truy cập.
+        <p class="text-xs text-emerald-700 font-medium">
+          🔔 Hệ thống đã tự động gửi thông báo đến điện thoại của Quản trị viên!
         </p>
         <div class="pt-2 flex gap-2">
           <button onclick="recheckApprovalStatus()" class="flex-1 bg-indigo-600 text-white font-bold py-2.5 rounded-xl text-xs active:bg-indigo-700">
-            🔄 Kiểm tra lại quyền
+            🔄 Kiểm tra lại / Nhắc duyệt
           </button>
           <button onclick="handleLogout()" class="px-4 bg-slate-100 text-slate-700 font-semibold py-2.5 rounded-xl text-xs">
             Đăng xuất
@@ -92,19 +100,23 @@
       </div>
     </section>
 
-    <!-- MÀN HÌNH QUẢN TRỊ ADMIN (XẾP GỌN GÀNG THEO TỪNG GIÁO VIÊN & PHÂN LOẠI) -->
+    <!-- MÀN HÌNH QUẢN TRỊ ADMIN -->
     <section id="viewAdminPanel" class="hidden space-y-4">
       <div class="bg-amber-50 border border-amber-200 p-4 rounded-2xl flex items-center justify-between gap-2">
         <div>
           <h2 class="text-sm font-bold text-amber-900">👑 Quản trị & Phân loại Hệ thống</h2>
           <p class="text-xs text-amber-800">Duyệt tài khoản và kiểm tra dữ liệu từng giáo viên</p>
         </div>
-        <button onclick="loadAdminDashboard()" class="shrink-0 bg-white border border-amber-300 text-amber-900 px-3 py-1.5 rounded-xl text-xs font-bold shadow-sm">
-          🔄 Làm mới
-        </button>
+        <div class="flex gap-1.5 shrink-0">
+          <button onclick="sendTestNotificationToAdmin()" class="bg-indigo-600 text-white px-2.5 py-1.5 rounded-xl text-xs font-bold shadow-sm">
+            🔔 Thử chuông
+          </button>
+          <button onclick="loadAdminDashboard()" class="bg-white border border-amber-300 text-amber-900 px-2.5 py-1.5 rounded-xl text-xs font-bold shadow-sm">
+            🔄
+          </button>
+        </div>
       </div>
 
-      <!-- Thống kê nhanh -->
       <div class="grid grid-cols-3 gap-2 text-center">
         <div class="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm">
           <p id="statTotalUsers" class="text-lg font-extrabold text-indigo-600">0</p>
@@ -120,7 +132,6 @@
         </div>
       </div>
 
-      <!-- Bộ lọc xem theo đối tượng trong trang Admin -->
       <div class="flex items-center justify-between bg-white px-3.5 py-2.5 rounded-xl border border-slate-100">
         <span class="text-xs font-bold text-slate-600">Lọc theo mục:</span>
         <div class="flex gap-1 text-[11px] font-semibold">
@@ -131,7 +142,6 @@
         </div>
       </div>
 
-      <!-- Danh sách nhóm gọn gàng theo từng tài khoản giáo viên -->
       <div id="adminGroupedContainer" class="space-y-3">
         <p class="text-xs text-slate-400 py-6 text-center">Đang tải dữ liệu hệ thống...</p>
       </div>
@@ -211,7 +221,6 @@
         </button>
       </div>
 
-      <!-- Khung Kéo thả file Excel & Nhập hàng loạt -->
       <div id="bulkBox" class="hidden bg-white p-4 rounded-2xl shadow-sm border border-indigo-200 space-y-3">
         <div class="flex justify-between items-center border-b border-slate-100 pb-2">
           <span class="text-sm font-bold text-indigo-700">Nhập danh sách từ file Excel hoặc gõ tay</span>
@@ -251,7 +260,6 @@
         </details>
       </div>
 
-      <!-- Hộp thoại Sửa thông tin chi tiết -->
       <div id="editStudentModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl w-full max-w-md p-5 space-y-3 shadow-xl max-h-[90vh] overflow-y-auto">
           <div class="flex justify-between items-center border-b border-slate-100 pb-2">
@@ -299,7 +307,6 @@
         </div>
       </div>
 
-      <!-- Hộp thoại Quản lý Nhiều Ảnh Mẫu Khuôn Mặt cho 1 người -->
       <div id="faceSamplesModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl w-full max-w-md p-5 space-y-3.5 shadow-xl">
           <div class="flex justify-between items-center border-b border-slate-100 pb-2">
@@ -336,7 +343,6 @@
         <div id="studentList" class="space-y-2"></div>
       </div>
 
-      <!-- Cho phép chọn nhiều file ảnh mẫu cùng lúc (multiple) -->
       <input type="file" id="faceRegisterInput" accept="image/*" multiple class="hidden" onchange="handleFaceRegister(event)" />
     </section>
 
@@ -596,6 +602,9 @@
     const SUPABASE_URL = 'https://fwdqtyxasairwssddcop.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_7q_LU5zUq2CUwy8sW-cIsw_wUMAFkH-';
     const ADMIN_EMAIL = 'khai010504@gmail.com';
+    // Kênh nhận thông báo đẩy miễn phí về app ntfy trên iPhone của bạn
+    const NTFY_ADMIN_TOPIC = 'diemdanh-khai010504-admin';
+
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     let currentUser = null;
@@ -618,6 +627,7 @@
     let pendingWorkbook = null;
     let pendingFileName = '';
     let modelsLoaded = false;
+    let realtimeSubscribed = false;
 
     const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
 
@@ -646,15 +656,68 @@
       return currentUser && currentUser.email && currentUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
     }
 
-    // Hỗ trợ đọc cả 1 ảnh mẫu cũ ([128 số]) lẫn nhiều ảnh mẫu mới ([[128 số], [128 số], ...])
+    // =========================================================
+    // GỬI THÔNG BÁO ĐẨY TỨC THÌ VỀ IPHONE QUA NTFY
+    // =========================================================
+    async function notifyAdminPhone(userEmail, actionLabel, forceSend = false) {
+      if (!userEmail || userEmail.toLowerCase() === ADMIN_EMAIL.toLowerCase()) return;
+
+      // Chống spam: mỗi email chỉ gửi 1 lần trong vòng 5 phút (trừ khi đăng ký mới hoặc bấm nhắc duyệt)
+      const cooldownKey = `ntfy_sent_${userEmail.toLowerCase()}`;
+      const lastSent = parseInt(localStorage.getItem(cooldownKey) || '0', 10);
+      const now = Date.now();
+      if (!forceSend && now - lastSent < 5 * 60 * 1000) return;
+
+      localStorage.setItem(cooldownKey, String(now));
+
+      const timeStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+      const title = `App Diem Danh: ${actionLabel}`;
+      const message = `Tai khoan: ${userEmail}\nLuc: ${timeStr} - Dang cho ban phe duyet!\nBam vao day de mo app va duyet ngay.`;
+
+      try {
+        await fetch(`https://ntfy.sh/${NTFY_ADMIN_TOPIC}`, {
+          method: 'POST',
+          headers: {
+            'Title': title,
+            'Priority': 'high',
+            'Tags': 'bell,mortar_board',
+            'Click': window.location.origin
+          },
+          body: message
+        });
+      } catch (e) {
+        console.warn('Không gửi được thông báo ntfy:', e);
+      }
+    }
+
+    async function sendTestNotificationToAdmin() {
+      await notifyAdminPhone('test-giaovien@gmail.com', 'Thu chuong thong bao', true);
+      alert('🔔 Đã gửi thông báo thử nghiệm tới kênh "' + NTFY_ADMIN_TOPIC + '" trên app ntfy của bạn!');
+    }
+
+    // Lắng nghe trực tiếp trong app khi Admin đang mở màn hình
+    function subscribeAdminRealtimeNotifications() {
+      if (!isAdminUser() || realtimeSubscribed) return;
+      realtimeSubscribed = true;
+
+      db.channel('admin-user-profiles-watch')
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'user_profiles' }, payload => {
+          const newEmail = payload.new?.email || 'Người dùng mới';
+          document.getElementById('adminLiveToastText').textContent = `🔔 ${newEmail} vừa đăng ký chờ duyệt!`;
+          document.getElementById('adminLiveToast').classList.remove('hidden');
+          refreshPendingBadge();
+        })
+        .subscribe();
+    }
+
+    function hideAdminToast() {
+      document.getElementById('adminLiveToast').classList.add('hidden');
+    }
+
     function parseStudentDescriptors(raw) {
       if (!raw || !Array.isArray(raw) || raw.length === 0) return [];
-      if (typeof raw[0] === 'number') {
-        return [raw];
-      }
-      if (Array.isArray(raw[0])) {
-        return raw.filter(arr => Array.isArray(arr) && arr.length === 128);
-      }
+      if (typeof raw[0] === 'number') return [raw];
+      if (Array.isArray(raw[0])) return raw.filter(arr => Array.isArray(arr) && arr.length === 128);
       return [];
     }
 
@@ -736,18 +799,20 @@
           const { data, error } = await db.auth.signUp({ email, password });
           if (error) throw error;
           if (data.user) {
-            await ensureUserProfile(data.user);
+            await ensureUserProfile(data.user, true);
           }
+          await notifyAdminPhone(email, 'Dang ky tai khoan moi', true);
+
           if (data.session) {
-            await onUserLoggedIn(data.user);
+            await onUserLoggedIn(data.user, true);
           } else {
-            alert('✅ Đăng ký thành công! Hãy bấm Đăng nhập để gửi yêu cầu phê duyệt tới Quản trị viên.');
+            alert('✅ Đăng ký thành công! Hệ thống đã gửi thông báo tới Quản trị viên. Hãy bấm Đăng nhập để kiểm tra.');
             toggleAuthMode();
           }
         } else {
           const { data, error } = await db.auth.signInWithPassword({ email, password });
           if (error) throw error;
-          await onUserLoggedIn(data.user);
+          await onUserLoggedIn(data.user, false);
         }
       } catch (err) {
         alert('Lỗi: ' + err.message);
@@ -757,7 +822,7 @@
       }
     }
 
-    async function ensureUserProfile(user) {
+    async function ensureUserProfile(user, isNewSignUp = false) {
       const isAdm = user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
       const { data: existing } = await db.from('user_profiles').select('*').eq('user_id', user.id).maybeSingle();
       if (!existing) {
@@ -766,17 +831,21 @@
           email: user.email,
           is_approved: isAdm
         }]);
+        if (!isAdm) {
+          await notifyAdminPhone(user.email, isNewSignUp ? 'Dang ky tai khoan moi' : 'Tai khoan moi cho duyet', true);
+        }
         return isAdm;
       }
       return isAdm || existing.is_approved === true;
     }
 
-    async function onUserLoggedIn(user) {
+    async function onUserLoggedIn(user, isNewSignUp = false) {
       currentUser = user;
       document.getElementById('btnLogout').classList.remove('hidden');
 
-      const approved = await ensureUserProfile(user);
+      const approved = await ensureUserProfile(user, isNewSignUp);
       if (!approved) {
+        await notifyAdminPhone(user.email, 'Dang nhap cho phe duyet', false);
         document.getElementById('pendingEmailText').textContent = user.email;
         document.getElementById('btnBack').classList.add('hidden');
         document.getElementById('headerTitle').textContent = 'Chờ Phê Duyệt';
@@ -788,18 +857,20 @@
       document.getElementById('btnAdminPanel').classList.toggle('hidden', !isAdminUser());
       if (isAdminUser()) {
         refreshPendingBadge();
+        subscribeAdminRealtimeNotifications();
       }
       goHome();
     }
 
     async function recheckApprovalStatus() {
       if (!currentUser) return;
-      const approved = await ensureUserProfile(currentUser);
+      const approved = await ensureUserProfile(currentUser, false);
       if (approved) {
         alert('✅ Tài khoản của bạn đã được phê duyệt!');
-        onUserLoggedIn(currentUser);
+        onUserLoggedIn(currentUser, false);
       } else {
-        alert('⏳ Quản trị viên vẫn chưa phê duyệt tài khoản này. Vui lòng thử lại sau!');
+        await notifyAdminPhone(currentUser.email, 'Nhac phe duyet tai khoan', true);
+        alert('🔔 Đã gửi thông báo nhắc Quản trị viên duyệt tài khoản của bạn. Vui lòng thử lại sau ít phút!');
       }
     }
 
@@ -816,14 +887,14 @@
     async function checkSession() {
       const { data: { session } } = await db.auth.getSession();
       if (session && session.user) {
-        await onUserLoggedIn(session.user);
+        await onUserLoggedIn(session.user, false);
       } else {
         showSection('viewAuth');
       }
     }
 
     // =========================================================
-    // BẢNG ĐIỀU KHIỂN QUẢN TRỊ VIÊN (XẾP GỌN THEO TỪNG GIÁO VIÊN)
+    // BẢNG ĐIỀU KHIỂN QUẢN TRỊ VIÊN
     // =========================================================
     async function refreshPendingBadge() {
       if (!isAdminUser()) return;
@@ -834,6 +905,7 @@
 
     async function openAdminDashboard() {
       if (!isAdminUser()) return;
+      hideAdminToast();
       document.getElementById('headerTitle').textContent = 'Quản Trị Hệ Thống';
       document.getElementById('btnBack').classList.remove('hidden');
       showSection('viewAdminPanel');
@@ -876,7 +948,6 @@
         return;
       }
 
-      // Sắp xếp: Tài khoản chờ duyệt lên trên cùng -> Admin -> Các giáo viên đã duyệt
       const sortedUsers = [...adminUsersCache].sort((a, b) => {
         if (a.is_approved !== b.is_approved) return a.is_approved ? 1 : -1;
         if (a.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) return -1;
@@ -978,7 +1049,6 @@
         openClass(currentClass);
         return;
       }
-      // Nếu Admin đang xem lớp của giáo viên khác thì quay lại Bảng Quản trị
       if (currentClass && currentClass._ownerEmail && currentClass._ownerEmail.toLowerCase() !== currentUser.email.toLowerCase()) {
         currentClass = null;
         openAdminDashboard();
@@ -993,7 +1063,6 @@
 
     async function loadClasses() {
       const listEl = document.getElementById('classList');
-      // Chỉ tải các lớp do chính tài khoản đang đăng nhập tạo
       const { data, error } = await db
         .from('classes')
         .select('*')
@@ -1075,7 +1144,6 @@
       document.getElementById('headerTitle').textContent = cls.name;
       document.getElementById('btnBack').classList.remove('hidden');
 
-      // Hiển thị banner nếu Admin đang xem lớp của tài khoản khác
       const ownerBanner = document.getElementById('viewingOwnerBanner');
       if (cls._ownerEmail && cls._ownerEmail.toLowerCase() !== currentUser.email.toLowerCase()) {
         document.getElementById('viewingOwnerEmail').textContent = cls._ownerEmail;
@@ -1116,9 +1184,6 @@
       if (!show) clearExcelPreview();
     }
 
-    // =========================================================
-    // ĐỌC & LỌC DỮ LIỆU TỪ FILE EXCEL KÉO THẢ / TẢI LÊN
-    // =========================================================
     function normalizeHeader(str) {
       return String(str || '')
         .toLowerCase()
@@ -1303,7 +1368,6 @@
               continue;
             }
 
-            // Mục CLB chỉ lấy đúng Họ tên, Ngày sinh, Tên lớp (bỏ qua tên bố mẹ, email, SĐT)
             if (cType === 'clb') {
               extracted.push({
                 class_id: currentClass.id,
@@ -1567,9 +1631,6 @@
       loadStudents();
     }
 
-    // =========================================================
-    // QUẢN LÝ NHIỀU ẢNH MẪU KHUÔN MẶT CHO MỖI HỌC SINH
-    // =========================================================
     function openFaceSamplesModal(studentId) {
       if (!modelsLoaded) return alert('AI đang tải, vui lòng đợi vài giây rồi thử lại!');
       const st = students.find(s => s.id === studentId);
@@ -2060,7 +2121,6 @@
       statusEl.textContent = '⏳ AI đang quét và đối chiếu chính xác từng khuôn mặt...';
 
       try {
-        // Nạp toàn bộ danh sách ảnh mẫu (hỗ trợ 1–5 ảnh mẫu mỗi học sinh)
         const labeledDescriptors = [];
         students.forEach(st => {
           const descList = parseStudentDescriptors(st.face_descriptor);
@@ -2075,7 +2135,6 @@
           return;
         }
 
-        // Siết chặt ngưỡng khoảng cách xuống 0.46 để loại bỏ hoàn toàn người lạ
         const STRICT_THRESHOLD = 0.46;
         const faceMatcher = new faceapi.FaceMatcher(labeledDescriptors, STRICT_THRESHOLD);
         const img = await faceapi.bufferToImage(file);
@@ -2089,7 +2148,6 @@
         const detections = await faceapi.detectAllFaces(enhancedSource, detectOptions).withFaceLandmarks().withFaceDescriptors();
         const resizedDetections = faceapi.resizeResults(detections, displaySize);
 
-        // Chống gán trùng 1 học sinh cho nhiều khuôn mặt trong cùng bức ảnh (chọn mặt giống nhất)
         const bestMatchPerStudent = new Map();
         const rawMatches = resizedDetections.map((d, idx) => {
           const match = faceMatcher.findBestMatch(d.descriptor);
@@ -2247,7 +2305,6 @@
       }
     }
 
-    // MỤC 1: GVCN (THEO THÁNG, THỨ & NGÀY)
     async function buildGvcnMonthlyExcel(isPreview) {
       const monthVal = document.getElementById('exportMonthInput').value;
       if (!monthVal) return alert('Vui lòng chọn tháng cần xuất!');
@@ -2324,7 +2381,6 @@
       }
     }
 
-    // MỤC 2: CLB (CHỈ LẤY HỌ TÊN, LỚP, NGÀY SINH & XUẤT THEO BUỔI B1, B2, B3...)
     async function buildClubExcel(isPreview) {
       const monthVal = document.getElementById('exportMonthInput').value;
       let query = db.from('attendance').select('*').eq('class_id', currentClass.id).order('date', { ascending: true });
@@ -2405,7 +2461,6 @@
       }
     }
 
-    // MỤC 3: ĐẠI HỌC (THEO BUỔI B1, B2, B3 KÈM NGÀY)
     async function buildUniversityExcel(isPreview) {
       const { data, error } = await db
         .from('attendance')
@@ -2483,7 +2538,6 @@
       }
     }
 
-    // HIỂN THỊ BẢNG XEM TRƯỚC EXCEL TRỰC QUAN
     function openExcelOutputPreview(workbook, aoaData, fileName, titleText) {
       pendingWorkbook = workbook;
       pendingFileName = fileName;
