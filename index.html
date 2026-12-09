@@ -238,14 +238,14 @@
           <p class="text-sm font-bold text-indigo-800">Kéo thả file Excel (.xlsx, .xls) vào đây</p>
           <p class="text-xs text-slate-500">hoặc chạm để chọn tệp từ điện thoại / máy tính</p>
           <p id="excelDropFilterHint" class="text-[11px] text-emerald-700 font-medium pt-1">
-            Tự động lọc lấy đúng các trường cần thiết và bỏ qua cột thừa
+            Tự động lọc dữ liệu và sắp xếp tên theo thứ tự bảng chữ cái (A → Z)
           </p>
           <input type="file" id="excelImportInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelFileSelect(event)" />
         </div>
 
         <div id="excelPreviewBox" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-2.5">
           <div class="flex items-center justify-between">
-            <span id="excelPreviewCount" class="text-xs font-bold text-emerald-800">Tìm thấy 0 dòng hợp lệ</span>
+            <span id="excelPreviewCount" class="text-xs font-bold text-emerald-800">Tìm thấy 0 dòng hợp lệ (đã xếp A → Z)</span>
             <button onclick="clearExcelPreview()" class="text-xs text-rose-600 font-semibold">Xóa tệp</button>
           </div>
           <div id="excelPreviewList" class="max-h-48 overflow-y-auto bg-white rounded-lg p-2 divide-y divide-slate-100 text-xs"></div>
@@ -255,7 +255,7 @@
         </div>
 
         <details class="pt-1">
-          <summary class="text-xs font-semibold text-slate-500 cursor-pointer select-none">Hoặc dán văn bản thủ công (mỗi dòng 1 người)</summary>
+          <summary class="text-xs font-semibold text-slate-500 cursor-pointer select-none">Hoặc dán văn bản thủ công (tự động xếp A → Z)</summary>
           <div class="pt-2 space-y-2">
             <div id="bulkGuideText" class="text-[11px] text-slate-500 leading-relaxed"></div>
             <textarea id="bulkNames" rows="4" class="w-full border border-slate-300 rounded-xl p-2.5 text-xs focus:outline-none focus:border-indigo-500"></textarea>
@@ -383,7 +383,7 @@
       <!-- Khu vực Danh sách thành viên & Thanh công cụ Xóa hàng loạt -->
       <div class="space-y-2.5">
         <div class="flex justify-between items-center gap-2">
-          <h2 class="text-sm font-semibold text-slate-500 uppercase">Danh sách (<span id="studentCount">0</span>)</h2>
+          <h2 class="text-sm font-semibold text-slate-500 uppercase">Danh sách A→Z (<span id="studentCount">0</span>)</h2>
           <button id="btnToggleSelectMode" onclick="toggleStudentSelectMode()" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 active:bg-rose-100">
             ☑️ Chọn xóa nhiều
           </button>
@@ -659,6 +659,31 @@
       </div>
     </div>
 
+    <!-- HỘP THOẠI XÁC NHẬN AN TOÀN 2 BƯỚC TRƯỚC KHI XÓA -->
+    <div id="confirmDeleteDialog" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl border border-rose-100">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 shrink-0 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-xl font-bold">
+            ⚠️
+          </div>
+          <div class="space-y-1">
+            <h3 id="confirmDeleteTitle" class="font-bold text-slate-800 text-base">Xác nhận xóa</h3>
+            <p id="confirmDeleteMessage" class="text-xs text-slate-600 leading-relaxed">
+              Bạn có chắc chắn muốn xóa mục này không?
+            </p>
+          </div>
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button onclick="closeConfirmDeleteDialog()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-xl text-sm">
+            Không, giữ lại
+          </button>
+          <button id="btnExecuteConfirmedDelete" onclick="executeConfirmedDelete()" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-xl text-sm shadow-sm">
+            Đúng, xóa ngay
+          </button>
+        </div>
+      </div>
+    </div>
+
   </main>
 
   <script>
@@ -692,13 +717,14 @@
     let pendingFileName = '';
     let modelsLoaded = false;
     let realtimeSubscribed = false;
+    let pendingDeleteCallback = null;
 
     // Biến điều khiển Camera Face ID khi lấy mẫu khuôn mặt
     let sampleStream = null;
     let sampleScanTimer = null;
     let sampleScanBusy = false;
     let sampleFacingMode = 'user';
-    let capturedSampleAngles = [false, false, false]; // [Thẳng, Trái, Phải]
+    let capturedSampleAngles = [false, false, false];
     let capturedSampleVectors = [];
 
     const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
@@ -723,6 +749,61 @@
         helper: 'Dành cho Giảng viên Đại học: quản lý Mã sinh viên, Lớp hành chính (K17A, K17B) và xuất Excel theo từng buổi B1, B2, B3 kèm ngày.'
       }
     };
+
+    // =========================================================
+    // HÀM SẮP XẾP TÊN TIẾNG VIỆT THEO BẢNG CHỮ CÁI (A -> Z)
+    // =========================================================
+    function getVietnameseSortKey(fullName) {
+      const clean = String(fullName || '').trim().replace(/\s+/g, ' ');
+      if (!clean) return '';
+      const parts = clean.split(' ');
+      const givenName = parts[parts.length - 1]; // Tên chính (từ cuối cùng)
+      const familyAndMiddle = parts.slice(0, -1).join(' '); // Họ và tên đệm
+      return `${givenName} ${familyAndMiddle}`.trim();
+    }
+
+    function compareVietnameseNames(nameA, nameB) {
+      const keyA = getVietnameseSortKey(nameA);
+      const keyB = getVietnameseSortKey(nameB);
+      const cmp = keyA.localeCompare(keyB, 'vi', { sensitivity: 'base' });
+      if (cmp !== 0) return cmp;
+      return String(nameA || '').localeCompare(String(nameB || ''), 'vi', { sensitivity: 'base' });
+    }
+
+    function sortByVietnameseName(list) {
+      return [...list].sort((a, b) => compareVietnameseNames(a.name, b.name));
+    }
+
+    // =========================================================
+    // HỘP THOẠI XÁC NHẬN AN TOÀN 2 BƯỚC TRƯỚC KHI XÓA
+    // =========================================================
+    function askConfirmDelete(title, message, onConfirmAction) {
+      pendingDeleteCallback = onConfirmAction;
+      document.getElementById('confirmDeleteTitle').textContent = title;
+      document.getElementById('confirmDeleteMessage').textContent = message;
+      const btn = document.getElementById('btnExecuteConfirmedDelete');
+      btn.disabled = false;
+      btn.textContent = 'Đúng, xóa ngay';
+      document.getElementById('confirmDeleteDialog').classList.remove('hidden');
+    }
+
+    function closeConfirmDeleteDialog() {
+      pendingDeleteCallback = null;
+      document.getElementById('confirmDeleteDialog').classList.add('hidden');
+    }
+
+    async function executeConfirmedDelete() {
+      if (!pendingDeleteCallback) return;
+      const action = pendingDeleteCallback;
+      const btn = document.getElementById('btnExecuteConfirmedDelete');
+      btn.disabled = true;
+      btn.textContent = 'Đang xóa...';
+      try {
+        await action();
+      } finally {
+        closeConfirmDeleteDialog();
+      }
+    }
 
     function isAdminUser() {
       return currentUser && currentUser.email && currentUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
@@ -1203,17 +1284,19 @@
       }).join('');
     }
 
-    async function deleteClass(classId, className) {
-      const ok = confirm(`Bạn có chắc muốn XÓA VĨNH VIỄN "${className}" cùng toàn bộ danh sách và lịch sử điểm danh của lớp này không?`);
-      if (!ok) return;
-
-      await db.from('behavior_logs').delete().eq('class_id', classId);
-      await db.from('attendance').delete().eq('class_id', classId);
-      await db.from('students').delete().eq('class_id', classId);
-      const { error } = await db.from('classes').delete().eq('id', classId);
-
-      if (error) return alert('Lỗi xóa lớp: ' + error.message);
-      loadClasses();
+    function deleteClass(classId, className) {
+      askConfirmDelete(
+        'Xóa vĩnh viễn lớp học?',
+        `Bạn có chắc chắn muốn xóa lớp "${className}" cùng toàn bộ danh sách thành viên, ảnh mẫu Face ID và lịch sử điểm danh của lớp này không? Hành động này không thể hoàn tác.`,
+        async () => {
+          await db.from('behavior_logs').delete().eq('class_id', classId);
+          await db.from('attendance').delete().eq('class_id', classId);
+          await db.from('students').delete().eq('class_id', classId);
+          const { error } = await db.from('classes').delete().eq('id', classId);
+          if (error) return alert('Lỗi xóa lớp: ' + error.message);
+          loadClasses();
+        }
+      );
     }
 
     async function addClass() {
@@ -1256,15 +1339,15 @@
       const bulkArea = document.getElementById('bulkNames');
 
       if (cType === 'clb') {
-        dropHint.textContent = 'Mục CLB tự động lọc lấy đúng 3 cột: Họ và tên, Ngày sinh, Lớp (bỏ qua tên bố mẹ, email, SĐT)';
+        dropHint.textContent = 'Mục CLB tự động lọc Họ tên, Ngày sinh, Lớp và sắp xếp A → Z';
         guideEl.innerHTML = `Mẫu CLB: <code class="bg-slate-100 px-1 rounded text-indigo-700">Họ và tên | Ngày sinh | Lớp (VD: 2A1)</code>`;
         bulkArea.placeholder = "Nguyễn Văn An | 12/05/2018 | 2A1\nTrần Thị Bình | 20/08/2017 | 3B2";
       } else if (cType === 'uni') {
-        dropHint.textContent = 'Mục Đại học tự động lọc lấy: Họ và tên, Mã SV, Lớp (K17A, K17B...), SĐT, Email';
+        dropHint.textContent = 'Mục Đại học tự động lọc Họ tên, Mã SV, Lớp, SĐT, Email và sắp xếp A → Z';
         guideEl.innerHTML = `Mẫu Đại học: <code class="bg-slate-100 px-1 rounded text-indigo-700">Họ tên SV | Mã SV | Lớp (VD: K17A) | SĐT | Email</code>`;
         bulkArea.placeholder = "Nguyễn Văn An | 22510101 | K17A | 0912345678 | an@gmail.com\nTrần Thị Bình | 22510205 | K17B | 0987654321 |";
       } else {
-        dropHint.textContent = 'Mục GVCN tự động lọc lấy: Họ và tên, Ngày sinh, Bố/Mẹ, SĐT, Email phụ huynh';
+        dropHint.textContent = 'Mục GVCN tự động lọc Họ tên, Ngày sinh, Bố/Mẹ, SĐT, Email PH và sắp xếp A → Z';
         guideEl.innerHTML = `Mẫu GVCN: <code class="bg-slate-100 px-1 rounded text-indigo-700">Tên HS | Ngày sinh | Tên bố/mẹ | SĐT | Email PH</code>`;
         bulkArea.placeholder = "Nguyễn Văn An | 12/05/2018 | Nguyễn Văn Hùng | 0912345678 | hung@gmail.com\nTrần Thị Bình | 20/08/2018 | Lê Thị Hoa | 0987654321 | hoa@gmail.com";
       }
@@ -1279,7 +1362,7 @@
     }
 
     // =========================================================
-    // TÍCH CHỌN & XÓA NHIỀU THÀNH VIÊN CÙNG LÚC
+    // TÍCH CHỌN & XÓA NHIỀU THÀNH VIÊN CÙNG LÚC (CÓ XÁC NHẬN)
     // =========================================================
     function toggleStudentSelectMode() {
       isSelectMode = !isSelectMode;
@@ -1326,36 +1409,29 @@
       }
     }
 
-    async function deleteSelectedStudents() {
+    function deleteSelectedStudents() {
       const ids = Array.from(selectedStudentIds);
       if (ids.length === 0) return;
 
-      const ok = confirm(`Bạn có chắc muốn XÓA VĨNH VIỄN ${ids.length} thành viên đã tích chọn cùng toàn bộ dữ liệu điểm danh của họ không?`);
-      if (!ok) return;
+      askConfirmDelete(
+        `Xóa ${ids.length} thành viên đã chọn?`,
+        `Bạn có chắc chắn muốn xóa vĩnh viễn ${ids.length} thành viên đã tích chọn cùng toàn bộ lịch sử điểm danh và thi đua của họ khỏi lớp "${currentClass.name}" không?`,
+        async () => {
+          await db.from('behavior_logs').delete().in('student_id', ids);
+          await db.from('attendance').delete().in('student_id', ids);
+          const { error } = await db.from('students').delete().in('id', ids);
+          if (error) return alert('Lỗi xóa hàng loạt: ' + error.message);
 
-      const btnDel = document.getElementById('btnConfirmBulkDelete');
-      btnDel.disabled = true;
-      btnDel.textContent = 'Đang xóa...';
-
-      try {
-        await db.from('behavior_logs').delete().in('student_id', ids);
-        await db.from('attendance').delete().in('student_id', ids);
-        const { error } = await db.from('students').delete().in('id', ids);
-        if (error) throw error;
-
-        isSelectMode = false;
-        selectedStudentIds.clear();
-        updateBulkDeleteUI();
-        await loadStudents();
-        alert(`✅ Đã xóa gọn ${ids.length} thành viên khỏi danh sách!`);
-      } catch (err) {
-        alert('Lỗi xóa hàng loạt: ' + err.message);
-        updateBulkDeleteUI();
-      }
+          isSelectMode = false;
+          selectedStudentIds.clear();
+          updateBulkDeleteUI();
+          await loadStudents();
+        }
+      );
     }
 
     // =========================================================
-    // ĐỌC & LỌC DỮ LIỆU TỪ FILE EXCEL
+    // ĐỌC, LỌC DỮ LIỆU & SẮP XẾP A -> Z TỪ FILE EXCEL
     // =========================================================
     function normalizeHeader(str) {
       return String(str || '')
@@ -1572,7 +1648,8 @@
             return alert('Không đọc được dòng học sinh/sinh viên nào từ tệp này!');
           }
 
-          parsedExcelRows = extracted;
+          // Tự động sắp xếp danh sách đọc từ Excel theo bảng chữ cái tiếng Việt (A -> Z)
+          parsedExcelRows = sortByVietnameseName(extracted);
           renderExcelPreview();
         } catch (err) {
           alert('Lỗi đọc file Excel: ' + err.message);
@@ -1587,7 +1664,7 @@
       const listEl = document.getElementById('excelPreviewList');
 
       box.classList.remove('hidden');
-      countEl.textContent = `Đã lọc được ${parsedExcelRows.length} người hợp lệ:`;
+      countEl.textContent = `Đã lọc & xếp A→Z (${parsedExcelRows.length} người):`;
 
       listEl.innerHTML = parsedExcelRows.map((item, i) => {
         const details = [
@@ -1619,7 +1696,7 @@
       const { error } = await db.from('students').insert(parsedExcelRows);
       if (error) return alert('Lỗi lưu dữ liệu từ Excel: ' + error.message);
 
-      alert(`✅ Đã thêm thành công ${parsedExcelRows.length} người vào lớp!`);
+      alert(`✅ Đã thêm thành công ${parsedExcelRows.length} người (đã xếp theo A → Z) vào lớp!`);
       clearExcelPreview();
       toggleBulkModal(false);
       loadStudents();
@@ -1664,7 +1741,8 @@
         }
       }).filter(r => r.name);
 
-      const { error } = await db.from('students').insert(rows);
+      const sortedRows = sortByVietnameseName(rows);
+      const { error } = await db.from('students').insert(sortedRows);
       if (error) return alert('Lỗi thêm danh sách: ' + error.message);
       document.getElementById('bulkNames').value = '';
       toggleBulkModal(false);
@@ -1686,12 +1764,13 @@
     async function loadStudents() {
       const listEl = document.getElementById('studentList');
       listEl.innerHTML = `<p class="text-center text-slate-400 py-4 text-sm">Đang tải danh sách...</p>`;
-      const { data, error } = await db.from('students').select('*').eq('class_id', currentClass.id).order('name');
+      const { data, error } = await db.from('students').select('*').eq('class_id', currentClass.id);
       if (error) {
         listEl.innerHTML = `<p class="text-center text-rose-500 text-sm">${error.message}</p>`;
         return;
       }
-      students = data || [];
+      // Luôn sắp xếp chuẩn theo Tên tiếng Việt A -> Z
+      students = sortByVietnameseName(data || []);
       document.getElementById('studentCount').textContent = students.length;
       updateBulkDeleteUI();
       renderStudentsList();
@@ -1809,13 +1888,18 @@
       loadStudents();
     }
 
-    async function deleteStudent(studentId, studentName) {
-      if (!confirm(`Xóa "${studentName}" khỏi danh sách?`)) return;
-      await db.from('behavior_logs').delete().eq('student_id', studentId);
-      await db.from('attendance').delete().eq('student_id', studentId);
-      const { error } = await db.from('students').delete().eq('id', studentId);
-      if (error) return alert('Lỗi xóa: ' + error.message);
-      loadStudents();
+    function deleteStudent(studentId, studentName) {
+      askConfirmDelete(
+        'Xóa thành viên khỏi lớp?',
+        `Bạn có chắc chắn muốn xóa "${studentName}" cùng toàn bộ dữ liệu điểm danh và thi đua của người này không?`,
+        async () => {
+          await db.from('behavior_logs').delete().eq('student_id', studentId);
+          await db.from('attendance').delete().eq('student_id', studentId);
+          const { error } = await db.from('students').delete().eq('id', studentId);
+          if (error) return alert('Lỗi xóa: ' + error.message);
+          loadStudents();
+        }
+      );
     }
 
     // =========================================================
@@ -1924,16 +2008,14 @@
       }
     }
 
-    // Ước lượng góc quay đầu trái/thẳng/phải dựa vào 68 điểm mốc khuôn mặt
     function detectHeadYawAngle(landmarks) {
-      const nose = landmarks.getNose()[3]; // đầu mũi
-      const leftJaw = landmarks.getJawOutline()[1]; // mép má trái
-      const rightJaw = landmarks.getJawOutline()[15]; // mép má phải
+      const nose = landmarks.getNose()[3];
+      const leftJaw = landmarks.getJawOutline()[1];
+      const rightJaw = landmarks.getJawOutline()[15];
       const distLeft = Math.abs(nose.x - leftJaw.x);
       const distRight = Math.abs(rightJaw.x - nose.x);
       const ratio = distLeft / Math.max(1, distRight);
 
-      // ratio ~ 0.75 - 1.35 là nhìn thẳng; lệch hẳn sang 2 bên là nghiêng trái / phải
       if (ratio >= 0.72 && ratio <= 1.38) return 'center';
       if (ratio < 0.72) return 'sideA';
       return 'sideB';
@@ -1961,7 +2043,6 @@
         const yaw = detectHeadYawAngle(detection.landmarks);
         const vec = Array.from(detection.descriptor);
 
-        // Bước 1: Bắt góc nhìn thẳng
         if (!capturedSampleAngles[0]) {
           if (yaw === 'center') {
             capturedSampleAngles[0] = true;
@@ -1976,7 +2057,6 @@
           return;
         }
 
-        // Bước 2: Bắt góc nghiêng bên thứ nhất (trái hoặc phải)
         if (!capturedSampleAngles[1]) {
           if (yaw === 'sideA' || yaw === 'sideB') {
             capturedSampleAngles[1] = yaw;
@@ -1990,7 +2070,6 @@
           return;
         }
 
-        // Bước 3: Bắt góc nghiêng bên còn lại
         if (!capturedSampleAngles[2]) {
           if ((yaw === 'sideA' || yaw === 'sideB') && yaw !== capturedSampleAngles[1]) {
             capturedSampleAngles[2] = true;
@@ -2017,7 +2096,6 @@
       if (!st || capturedSampleVectors.length === 0) return;
 
       const existing = parseStudentDescriptors(st.face_descriptor);
-      // Giữ tối đa 5 vector chuẩn nhất (ưu tiên 3 góc Face ID mới quét)
       const merged = [...capturedSampleVectors, ...existing].slice(0, 5);
 
       const { error } = await db
@@ -2037,14 +2115,23 @@
       }
     }
 
-    async function clearAllFaceSamples() {
+    function clearAllFaceSamples() {
       if (!registeringStudentId) return;
-      if (!confirm('Xóa toàn bộ ảnh mẫu khuôn mặt của người này để quét lại từ đầu?')) return;
-      stopSampleFaceIdScan();
-      const { error } = await db.from('students').update({ face_descriptor: [] }).eq('id', registeringStudentId);
-      if (error) return alert('Lỗi xóa ảnh mẫu: ' + error.message);
-      await loadStudents();
-      openFaceSamplesModal(registeringStudentId);
+      const targetId = registeringStudentId;
+      const st = students.find(s => s.id === targetId);
+      askConfirmDelete(
+        'Xóa toàn bộ ảnh mẫu Face ID?',
+        `Bạn có chắc chắn muốn xóa toàn bộ mẫu khuôn mặt hiện có của "${st ? st.name : 'thành viên này'}" để quét lại từ đầu không?`,
+        async () => {
+          stopSampleFaceIdScan();
+          const { error } = await db.from('students').update({ face_descriptor: [] }).eq('id', targetId);
+          if (error) return alert('Lỗi xóa ảnh mẫu: ' + error.message);
+          await loadStudents();
+          if (registeringStudentId) {
+            openFaceSamplesModal(registeringStudentId);
+          }
+        }
+      );
     }
 
     async function handleFaceRegister(event) {
@@ -2222,7 +2309,7 @@
           <span class="font-medium ${l.points >= 0 ? 'text-emerald-700' : 'text-rose-700'}">
             ${l.points >= 0 ? '+' + l.points : l.points}đ — ${l.reason}
           </span>
-          <button onclick="deleteBehaviorLog('${l.id}')" class="text-rose-500 font-bold px-1.5 py-0.5 rounded bg-rose-50">Xóa</button>
+          <button onclick="deleteBehaviorLog('${l.id}', '${l.reason.replace(/'/g, "\\'")} (${l.points > 0 ? '+' + l.points : l.points}đ)')" class="text-rose-500 font-bold px-1.5 py-0.5 rounded bg-rose-50">Xóa</button>
         </div>
       `).join('');
     }
@@ -2253,11 +2340,17 @@
       await addBehaviorScore(pts, reason);
     }
 
-    async function deleteBehaviorLog(logId) {
-      const { error } = await db.from('behavior_logs').delete().eq('id', logId);
-      if (error) return alert('Lỗi xóa mục điểm: ' + error.message);
-      await loadEmulationData();
-      renderEmuStudentDayLogs();
+    function deleteBehaviorLog(logId, labelText) {
+      askConfirmDelete(
+        'Xóa mục điểm thi đua?',
+        `Bạn có chắc chắn muốn xóa mục "${labelText || 'điểm này'}" không?`,
+        async () => {
+          const { error } = await db.from('behavior_logs').delete().eq('id', logId);
+          if (error) return alert('Lỗi xóa mục điểm: ' + error.message);
+          await loadEmulationData();
+          renderEmuStudentDayLogs();
+        }
+      );
     }
 
     function getAwardLevel(netDelta) {
@@ -2283,7 +2376,10 @@
         return { student: st, plusPts, minusPts, netDelta, finalScore, award, detailText };
       });
 
-      summary.sort((a, b) => b.finalScore - a.finalScore);
+      summary.sort((a, b) => {
+        if (b.finalScore !== a.finalScore) return b.finalScore - a.finalScore;
+        return compareVietnameseNames(a.student.name, b.student.name);
+      });
       return summary;
     }
 
@@ -2501,11 +2597,10 @@
       return offCanvas;
     }
 
-    // Thuật toán đối chiếu nghiêm ngặt: Tính khoảng cách tốt nhất và trung bình với bộ mẫu của từng học sinh
     function findStrictVerifiedStudent(queryDescriptor, enrolledBank) {
-      const STRICT_BEST_LIMIT = 0.44; // Ngưỡng tối đa cho phép (người lạ thường >= 0.52 - 0.85)
-      const STRICT_AVG_LIMIT = 0.49;  // Ngưỡng trung bình với cả bộ mẫu Face ID của người đó
-      const MIN_MARGIN = 0.035;       // Phải rõ ràng hơn người đứng thứ 2 ít nhất 0.035
+      const STRICT_BEST_LIMIT = 0.44;
+      const STRICT_AVG_LIMIT = 0.49;
+      const MIN_MARGIN = 0.035;
 
       const scoredCandidates = [];
 
@@ -2521,12 +2616,10 @@
       const best = scoredCandidates[0];
       if (!best) return null;
 
-      // Loại ngay nếu khoảng cách quá xa (người lạ)
       if (best.bestDist > STRICT_BEST_LIMIT || best.topTwoAvg > STRICT_AVG_LIMIT) {
         return null;
       }
 
-      // Loại nếu độ giống bị nhập nhằng giữa 2 học sinh khác nhau
       const runnerUp = scoredCandidates[1];
       if (runnerUp && (runnerUp.bestDist - best.bestDist) < MIN_MARGIN) {
         return null;
@@ -2572,7 +2665,6 @@
         const detections = await faceapi.detectAllFaces(enhancedSource, detectOptions).withFaceLandmarks().withFaceDescriptors();
         const resizedDetections = faceapi.resizeResults(detections, displaySize);
 
-        // Chống gán trùng 1 học sinh cho 2 khuôn mặt trong cùng bức ảnh
         const bestFaceForStudent = new Map();
         const verifiedPerDetection = resizedDetections.map((d, idx) => {
           const verified = findStrictVerifiedStudent(d.descriptor, enrolledBank);
@@ -2650,7 +2742,7 @@
     }
 
     // =========================================================
-    // LỊCH SỬ, XEM TRƯỚC BẢNG EXCEL & XUẤT FILE (3 MỤC)
+    // LỊCH SỬ, XEM TRƯỚC BẢNG EXCEL & XUẤT FILE (3 MỤC - ĐÃ XẾP A->Z)
     // =========================================================
     function openHistoryMode() {
       const today = new Date().toISOString().split('T')[0];
@@ -2760,8 +2852,9 @@
       headers.push('Có mặt', 'Vắng', 'Ghi chú');
 
       const aoaData = [headers];
+      const sortedStudents = sortByVietnameseName(students);
 
-      students.forEach((st, idx) => {
+      sortedStudents.forEach((st, idx) => {
         const row = [idx + 1, st.name || '', currentClass.name || '', st.dob || '', st.parent_name || '', st.phone || ''];
         let presentTotal = 0;
         let absentTotal = 0;
@@ -2833,8 +2926,9 @@
       headers.push('Có mặt', 'Vắng', 'Ghi chú');
 
       const aoaData = [headers];
+      const sortedStudents = sortByVietnameseName(students);
 
-      students.forEach((st, idx) => {
+      sortedStudents.forEach((st, idx) => {
         const row = [
           idx + 1,
           st.name || '',
@@ -2909,8 +3003,9 @@
       headers.push('Có mặt', 'Vắng', 'Ghi chú');
 
       const aoaData = [headers];
+      const sortedStudents = sortByVietnameseName(students);
 
-      students.forEach((st, idx) => {
+      sortedStudents.forEach((st, idx) => {
         const row = [
           idx + 1,
           st.student_code || '',
