@@ -20,6 +20,12 @@
       50% { top: 90%; }
     }
     .faceid-scanline { animation: scanlineMove 2s ease-in-out infinite; }
+    @keyframes popIn {
+      0% { transform: scale(0.7); opacity: 0; }
+      75% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop-in { animation: popIn 0.35s ease-out forwards; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
@@ -218,6 +224,9 @@
         <button onclick="openHistoryMode()" class="bg-white border border-slate-200 text-slate-700 font-semibold py-2.5 px-3 rounded-xl text-xs active:bg-slate-100">
           📋 Lịch sử & Xuất Excel
         </button>
+        <button onclick="openGamesMode()" class="col-span-2 bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-bold py-2.5 px-3 rounded-xl text-xs shadow-sm active:opacity-90 flex items-center justify-center gap-1.5">
+          🎮 Trò chơi gọi tên lớp học (Đua thú • Vòng quay • Trốn tìm • Mèo Chuột)
+        </button>
         <button id="btnOpenEmulation" onclick="openEmulationMode()" class="hidden bg-amber-500 text-white font-bold py-2.5 px-3 rounded-xl text-xs shadow-sm active:bg-amber-600 flex items-center justify-center gap-1">
           🏆 Thi đua & Khen thưởng
         </button>
@@ -325,7 +334,6 @@
             <button onclick="closeFaceSamplesModal()" class="p-1 text-slate-400 text-lg font-bold">✕</button>
           </div>
 
-          <!-- Khung Camera Quét Face ID 3 góc tự động -->
           <div id="sampleFaceIdContainer" class="bg-slate-900 text-white p-3 rounded-2xl space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-bold text-emerald-400">🤳 Quét Face ID chuẩn (3 góc tự động)</span>
@@ -334,14 +342,12 @@
               </button>
             </div>
 
-            <!-- 3 bước tiến độ góc mặt -->
             <div class="grid grid-cols-3 gap-1.5 text-center text-[10px] font-bold">
               <div id="stepFaceAngle0" class="py-1.5 px-1 rounded-lg bg-slate-800 text-slate-400 border border-slate-700">1. Nhìn thẳng</div>
               <div id="stepFaceAngle1" class="py-1.5 px-1 rounded-lg bg-slate-800 text-slate-400 border border-slate-700">2. Hơi nghiêng trái</div>
               <div id="stepFaceAngle2" class="py-1.5 px-1 rounded-lg bg-slate-800 text-slate-400 border border-slate-700">3. Hơi nghiêng phải</div>
             </div>
 
-            <!-- Khung hình Camera Face ID -->
             <div id="sampleFaceIdViewport" class="hidden relative w-full aspect-[3/4] max-h-72 mx-auto bg-black rounded-2xl overflow-hidden border-2 border-slate-700 flex items-center justify-center">
               <video id="sampleFaceIdVideo" autoplay muted playsinline class="w-full h-full object-cover"></video>
               <div id="sampleFaceIdRing" class="pointer-events-none w-44 h-56 rounded-[44%] border-4 border-dashed border-indigo-400 relative overflow-hidden transition-colors">
@@ -633,6 +639,146 @@
       </div>
     </section>
 
+    <!-- MÀN HÌNH 7: KHU VỰC TRÒ CHƠI GỌI TÊN LỚP HỌC (4 TRÒ CHƠI) -->
+    <section id="viewGames" class="hidden space-y-3">
+      <!-- Chọn 1 trong 4 trò chơi -->
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btnGameModeRace" onclick="selectGameMode('race')" class="p-3 rounded-2xl bg-indigo-600 text-white text-left shadow-sm transition">
+          <div class="text-lg">🏁</div>
+          <p class="text-xs font-extrabold mt-0.5">1. Chạy đua ngẫu nhiên</p>
+          <p class="text-[10px] opacity-85">Đua tốc độ kịch tính về đích</p>
+        </button>
+        <button id="btnGameModeWheel" onclick="selectGameMode('wheel')" class="p-3 rounded-2xl bg-white border border-slate-200 text-slate-800 text-left shadow-sm transition">
+          <div class="text-lg">🎡</div>
+          <p class="text-xs font-extrabold mt-0.5">2. Vòng quay kì diệu</p>
+          <p class="text-[10px] text-slate-500">Vòng quay may mắn đa sắc</p>
+        </button>
+        <button id="btnGameModeHide" onclick="selectGameMode('hide')" class="p-3 rounded-2xl bg-white border border-slate-200 text-slate-800 text-left shadow-sm transition">
+          <div class="text-lg">🙈</div>
+          <p class="text-xs font-extrabold mt-0.5">3. Trốn tìm</p>
+          <p class="text-[10px] text-slate-500">Lật tìm bạn đang trốn</p>
+        </button>
+        <button id="btnGameModeCatMouse" onclick="selectGameMode('catmouse')" class="p-3 rounded-2xl bg-white border border-slate-200 text-slate-800 text-left shadow-sm transition">
+          <div class="text-lg">🐱🐭</div>
+          <p class="text-xs font-extrabold mt-0.5">4. Đuổi bắt Mèo Chuột</p>
+          <p class="text-[10px] text-slate-500">Mèo rượt bắt đàn chuột lớp</p>
+        </button>
+      </div>
+
+      <!-- Thanh quản lý danh sách người tham gia chơi -->
+      <div class="bg-white p-3 rounded-2xl border border-slate-100 flex items-center justify-between gap-2">
+        <div class="text-xs">
+          <span class="font-bold text-slate-700">Đang tham gia: </span>
+          <span id="gamePoolCount" class="font-extrabold text-indigo-600">0/0</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button onclick="openGamePoolPicker()" class="text-[11px] font-bold bg-indigo-50 text-indigo-700 px-2.5 py-1.5 rounded-xl border border-indigo-200">
+            👥 Chọn danh sách
+          </button>
+          <button onclick="resetGamePoolAll()" class="text-[11px] font-semibold bg-slate-100 text-slate-600 px-2.5 py-1.5 rounded-xl">
+            🔄 Nạp lại cả lớp
+          </button>
+        </div>
+      </div>
+
+      <!-- TRÒ 1: CHẠY ĐUA NGẪU NHIÊN -->
+      <div id="gamePanelRace" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-indigo-800">🏁 Đường đua tốc độ</h3>
+          <span class="text-[11px] text-slate-400">Ngẫu nhiên tối đa 10 tay đua/lượt</span>
+        </div>
+        <div id="raceTrackContainer" class="bg-emerald-950 rounded-2xl p-3 space-y-2 border-2 border-emerald-800 relative overflow-hidden">
+          <p class="text-center text-emerald-200 text-xs py-8">Bấm "Bắt đầu chạy đua" bên dưới!</p>
+        </div>
+        <button id="btnStartRace" onclick="startRandomRaceGame()" class="w-full bg-indigo-600 text-white font-extrabold py-3 rounded-xl text-sm shadow active:bg-indigo-700">
+          🚀 Bắt đầu chạy đua!
+        </button>
+      </div>
+
+      <!-- TRÒ 2: VÒNG QUAY KÌ DIỆU -->
+      <div id="gamePanelWheel" class="hidden bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3 text-center">
+        <h3 class="text-sm font-extrabold text-indigo-800">🎡 Vòng quay kì diệu</h3>
+        <div class="relative w-72 h-72 mx-auto flex items-center justify-center">
+          <!-- Kim chỉ màu đỏ ở đỉnh 12 giờ -->
+          <div class="absolute -top-2 z-20 w-0 h-0 border-l-[12px] border-l-transparent border-r-[12px] border-r-transparent border-t-[22px] border-t-rose-600 drop-shadow"></div>
+          <canvas id="wheelCanvas" width="320" height="320" class="w-72 h-72 rounded-full shadow-lg border-4 border-amber-400"></canvas>
+          <button id="btnSpinWheel" onclick="spinMagicWheel()" class="absolute z-10 w-16 h-16 rounded-full bg-white border-4 border-indigo-600 text-indigo-700 font-extrabold text-xs shadow-lg active:scale-95 transition">
+            QUAY
+          </button>
+        </div>
+        <p class="text-[11px] text-slate-400">Chạm nút QUAY ở tâm vòng quay để chọn ngẫu nhiên</p>
+      </div>
+
+      <!-- TRÒ 3: TRỐN TÌM -->
+      <div id="gamePanelHide" class="hidden bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-extrabold text-emerald-800">🙈 Trò chơi Trốn tìm</h3>
+            <p class="text-[11px] text-slate-500">Chạm vào từng bụi cây / hộp bí mật để tìm bạn đang trốn!</p>
+          </div>
+          <button onclick="setupHideAndSeekGame()" class="text-xs font-bold bg-emerald-100 text-emerald-800 px-3 py-1.5 rounded-xl">
+            🔀 Trộn lại
+          </button>
+        </div>
+        <div id="hideSeekGrid" class="grid grid-cols-3 gap-2.5 pt-1"></div>
+      </div>
+
+      <!-- TRÒ 4: ĐUỔI BẮT MÈO CHUỘT -->
+      <div id="gamePanelCatMouse" class="hidden bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-extrabold text-amber-800">🐱🐭 Đuổi bắt Mèo Chuột</h3>
+            <p class="text-[11px] text-slate-500">Mèo rượt đuổi đàn chuột trong 6 giây và tóm ngẫu nhiên 1 bạn</p>
+          </div>
+          <span id="catMouseTimerBadge" class="text-xs font-extrabold bg-amber-100 text-amber-900 px-2.5 py-1 rounded-full">6.0s</span>
+        </div>
+        <div class="relative bg-amber-50 rounded-2xl overflow-hidden border-2 border-amber-200">
+          <canvas id="catMouseCanvas" width="360" height="270" class="w-full h-auto block"></canvas>
+        </div>
+        <button id="btnStartCatMouse" onclick="startCatMouseGame()" class="w-full bg-amber-500 text-white font-extrabold py-3 rounded-xl text-sm shadow active:bg-amber-600">
+          🐱 Bắt đầu rượt đuổi!
+        </button>
+      </div>
+    </section>
+
+    <!-- MODAL CHỌN NGƯỜI THAM GIA TRÒ CHƠI -->
+    <div id="gamePoolModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl w-full max-w-md p-4 space-y-3 shadow-2xl max-h-[85vh] flex flex-col">
+        <div class="flex justify-between items-center border-b border-slate-100 pb-2 shrink-0">
+          <h3 class="font-bold text-slate-800 text-sm">Chọn thành viên tham gia trò chơi</h3>
+          <button onclick="closeGamePoolPicker()" class="text-slate-400 text-lg font-bold">✕</button>
+        </div>
+        <div id="gamePoolChecklist" class="flex-1 overflow-y-auto divide-y divide-slate-100 text-xs"></div>
+        <button onclick="closeGamePoolPicker()" class="w-full bg-indigo-600 text-white font-bold py-2.5 rounded-xl text-sm shrink-0">
+          Xác nhận danh sách chơi
+        </button>
+      </div>
+    </div>
+
+    <!-- MODAL CÔNG BỐ NGƯỜI CHIẾN THẮNG / ĐƯỢC GỌI TÊN TRONG TRÒ CHƠI -->
+    <div id="gameWinnerModal" class="hidden fixed inset-0 bg-black/65 z-50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl w-full max-w-sm p-6 text-center space-y-4 shadow-2xl border-2 border-amber-300 animate-pop-in">
+        <div id="gameWinnerEmoji" class="text-5xl">🎉</div>
+        <div class="space-y-1">
+          <p id="gameWinnerSubtitle" class="text-xs font-bold uppercase tracking-wider text-indigo-600">Xin chúc mừng!</p>
+          <h3 id="gameWinnerName" class="text-xl font-extrabold text-slate-900">Nguyễn Văn An</h3>
+          <p id="gameWinnerMeta" class="text-xs text-slate-500">...</p>
+        </div>
+
+        <div class="space-y-2 pt-1">
+          <button id="btnRewardWinnerPoints" onclick="rewardWinnerTwoPoints()" class="hidden w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-xs shadow-sm active:bg-emerald-700">
+            🏆 Cộng +2 điểm thi đua hôm nay
+          </button>
+          <button onclick="excludeWinnerAndContinue()" class="w-full bg-amber-100 text-amber-900 font-bold py-2.5 rounded-xl text-xs border border-amber-300 active:bg-amber-200">
+            🙈 Tạm ẩn bạn này để không gọi trùng lượt sau
+          </button>
+          <button onclick="closeGameWinnerModal()" class="w-full bg-slate-100 text-slate-700 font-semibold py-2.5 rounded-xl text-xs">
+            Tiếp tục chơi (Giữ nguyên danh sách)
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- HỘP THOẠI XEM TRƯỚC BẢNG EXCEL TRƯỚC KHI TẢI FILE -->
     <div id="excelOutputPreviewModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3">
       <div class="bg-white rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
@@ -727,6 +873,15 @@
     let capturedSampleAngles = [false, false, false];
     let capturedSampleVectors = [];
 
+    // Biến điều khiển 4 Trò chơi gọi tên
+    let gameActiveIds = new Set();
+    let currentGameMode = 'race';
+    let currentGameWinner = null;
+    let raceInterval = null;
+    let wheelAngle = 0;
+    let wheelSpinning = false;
+    let catMouseAnimFrame = null;
+
     const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
 
     const TYPE_META = {
@@ -757,8 +912,8 @@
       const clean = String(fullName || '').trim().replace(/\s+/g, ' ');
       if (!clean) return '';
       const parts = clean.split(' ');
-      const givenName = parts[parts.length - 1]; // Tên chính (từ cuối cùng)
-      const familyAndMiddle = parts.slice(0, -1).join(' '); // Họ và tên đệm
+      const givenName = parts[parts.length - 1];
+      const familyAndMiddle = parts.slice(0, -1).join(' ');
       return `${givenName} ${familyAndMiddle}`.trim();
     }
 
@@ -809,7 +964,7 @@
       return currentUser && currentUser.email && currentUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
     }
 
-    function playFaceIdBeep() {
+    function playToneBeep(freq = 880, duration = 0.14) {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
@@ -817,15 +972,25 @@
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(880, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.12);
-        gain.gain.setValueAtTime(0.15, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14);
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start();
-        osc.stop(ctx.currentTime + 0.15);
+        osc.stop(ctx.currentTime + duration + 0.01);
       } catch (e) {}
+    }
+
+    function playFaceIdBeep() {
+      playToneBeep(1046, 0.15);
+    }
+
+    function playVictoryFanfare() {
+      playToneBeep(523, 0.12);
+      setTimeout(() => playToneBeep(659, 0.12), 120);
+      setTimeout(() => playToneBeep(784, 0.14), 240);
+      setTimeout(() => playToneBeep(1046, 0.3), 380);
     }
 
     // =========================================================
@@ -937,9 +1102,22 @@
       });
     }
 
+    function stopAllActiveGames() {
+      if (raceInterval) {
+        clearInterval(raceInterval);
+        raceInterval = null;
+      }
+      if (catMouseAnimFrame) {
+        cancelAnimationFrame(catMouseAnimFrame);
+        catMouseAnimFrame = null;
+      }
+      wheelSpinning = false;
+    }
+
     function showSection(sectionId) {
       stopSampleFaceIdScan();
-      ['viewAuth', 'viewPendingApproval', 'viewAdminPanel', 'viewClasses', 'viewStudents', 'viewAttendance', 'viewHistory', 'viewEvaluation', 'viewEmulation'].forEach(id => {
+      if (sectionId !== 'viewGames') stopAllActiveGames();
+      ['viewAuth', 'viewPendingApproval', 'viewAdminPanel', 'viewClasses', 'viewStudents', 'viewAttendance', 'viewHistory', 'viewEvaluation', 'viewEmulation', 'viewGames'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
       document.getElementById(sectionId).classList.remove('hidden');
@@ -1047,6 +1225,7 @@
 
     async function handleLogout() {
       stopSampleFaceIdScan();
+      stopAllActiveGames();
       await db.auth.signOut();
       currentUser = null;
       currentClass = null;
@@ -1215,10 +1394,12 @@
 
     function goHome() {
       stopSampleFaceIdScan();
+      stopAllActiveGames();
       if (!document.getElementById('viewAttendance').classList.contains('hidden') ||
           !document.getElementById('viewHistory').classList.contains('hidden') ||
           !document.getElementById('viewEvaluation').classList.contains('hidden') ||
-          !document.getElementById('viewEmulation').classList.contains('hidden')) {
+          !document.getElementById('viewEmulation').classList.contains('hidden') ||
+          !document.getElementById('viewGames').classList.contains('hidden')) {
         openClass(currentClass);
         return;
       }
@@ -1362,7 +1543,7 @@
     }
 
     // =========================================================
-    // TÍCH CHỌN & XÓA NHIỀU THÀNH VIÊN CÙNG LÚC (CÓ XÁC NHẬN)
+    // TÍCH CHỌN & XÓA NHIỀU THÀNH VIÊN CÙNG LÚC
     // =========================================================
     function toggleStudentSelectMode() {
       isSelectMode = !isSelectMode;
@@ -1648,7 +1829,6 @@
             return alert('Không đọc được dòng học sinh/sinh viên nào từ tệp này!');
           }
 
-          // Tự động sắp xếp danh sách đọc từ Excel theo bảng chữ cái tiếng Việt (A -> Z)
           parsedExcelRows = sortByVietnameseName(extracted);
           renderExcelPreview();
         } catch (err) {
@@ -1769,7 +1949,6 @@
         listEl.innerHTML = `<p class="text-center text-rose-500 text-sm">${error.message}</p>`;
         return;
       }
-      // Luôn sắp xếp chuẩn theo Tên tiếng Việt A -> Z
       students = sortByVietnameseName(data || []);
       document.getElementById('studentCount').textContent = students.length;
       updateBulkDeleteUI();
@@ -2552,6 +2731,453 @@
     }
 
     // =========================================================
+    // 4 TRÒ CHƠI GỌI TÊN LỚP HỌC
+    // =========================================================
+    function openGamesMode() {
+      if (students.length === 0) return alert('Lớp chưa có thành viên nào để tham gia trò chơi!');
+      if (gameActiveIds.size === 0) {
+        students.forEach(st => gameActiveIds.add(st.id));
+      }
+      updateGamePoolCountBadge();
+      showSection('viewGames');
+      selectGameMode(currentGameMode || 'race');
+    }
+
+    function getActiveGameStudents() {
+      const list = students.filter(st => gameActiveIds.has(st.id));
+      return list.length > 0 ? list : students;
+    }
+
+    function updateGamePoolCountBadge() {
+      const activeCount = students.filter(st => gameActiveIds.has(st.id)).length;
+      document.getElementById('gamePoolCount').textContent = `${activeCount}/${students.length} bạn`;
+    }
+
+    function resetGamePoolAll() {
+      students.forEach(st => gameActiveIds.add(st.id));
+      updateGamePoolCountBadge();
+      if (currentGameMode === 'wheel') drawMagicWheel();
+      if (currentGameMode === 'hide') setupHideAndSeekGame();
+      if (currentGameMode === 'catmouse') drawCatMouseIdle();
+    }
+
+    function openGamePoolPicker() {
+      const box = document.getElementById('gamePoolChecklist');
+      box.innerHTML = students.map((st, idx) => {
+        const checked = gameActiveIds.has(st.id);
+        return `
+          <label class="py-2.5 flex items-center justify-between gap-2 cursor-pointer">
+            <span class="font-medium text-slate-800">${idx + 1}. ${formatStudentBadgeText(st)}</span>
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleGamePoolStudent('${st.id}', this.checked)" class="w-4 h-4 accent-indigo-600" />
+          </label>
+        `;
+      }).join('');
+      document.getElementById('gamePoolModal').classList.remove('hidden');
+    }
+
+    function toggleGamePoolStudent(stId, isChecked) {
+      if (isChecked) gameActiveIds.add(stId);
+      else gameActiveIds.delete(stId);
+      updateGamePoolCountBadge();
+    }
+
+    function closeGamePoolPicker() {
+      if (gameActiveIds.size === 0) {
+        students.forEach(st => gameActiveIds.add(st.id));
+        updateGamePoolCountBadge();
+      }
+      document.getElementById('gamePoolModal').classList.add('hidden');
+      if (currentGameMode === 'wheel') drawMagicWheel();
+      if (currentGameMode === 'hide') setupHideAndSeekGame();
+      if (currentGameMode === 'catmouse') drawCatMouseIdle();
+    }
+
+    function selectGameMode(mode) {
+      stopAllActiveGames();
+      currentGameMode = mode;
+
+      const modes = [
+        { key: 'race', btn: 'btnGameModeRace', panel: 'gamePanelRace' },
+        { key: 'wheel', btn: 'btnGameModeWheel', panel: 'gamePanelWheel' },
+        { key: 'hide', btn: 'btnGameModeHide', panel: 'gamePanelHide' },
+        { key: 'catmouse', btn: 'btnGameModeCatMouse', panel: 'gamePanelCatMouse' }
+      ];
+
+      modes.forEach(m => {
+        const btnEl = document.getElementById(m.btn);
+        const panelEl = document.getElementById(m.panel);
+        const active = m.key === mode;
+        panelEl.classList.toggle('hidden', !active);
+        btnEl.className = active
+          ? 'p-3 rounded-2xl bg-indigo-600 text-white text-left shadow-sm transition'
+          : 'p-3 rounded-2xl bg-white border border-slate-200 text-slate-800 text-left shadow-sm transition';
+        const subP = btnEl.querySelectorAll('p')[1];
+        if (subP) subP.className = active ? 'text-[10px] opacity-85' : 'text-[10px] text-slate-500';
+      });
+
+      if (mode === 'race') renderInitialRaceTrack();
+      if (mode === 'wheel') drawMagicWheel();
+      if (mode === 'hide') setupHideAndSeekGame();
+      if (mode === 'catmouse') drawCatMouseIdle();
+    }
+
+    function announceGameWinner(student, emoji, subtitle) {
+      currentGameWinner = student;
+      playVictoryFanfare();
+      document.getElementById('gameWinnerEmoji').textContent = emoji;
+      document.getElementById('gameWinnerSubtitle').textContent = subtitle;
+      document.getElementById('gameWinnerName').textContent = student.name;
+      document.getElementById('gameWinnerMeta').textContent = formatStudentBadgeText(student);
+
+      const isGvcn = (currentClass?.class_type || 'gvcn') === 'gvcn';
+      const btnReward = document.getElementById('btnRewardWinnerPoints');
+      btnReward.classList.toggle('hidden', !isGvcn);
+      btnReward.disabled = false;
+      btnReward.textContent = '🏆 Cộng +2 điểm thi đua hôm nay';
+
+      document.getElementById('gameWinnerModal').classList.remove('hidden');
+    }
+
+    function closeGameWinnerModal() {
+      document.getElementById('gameWinnerModal').classList.add('hidden');
+    }
+
+    function excludeWinnerAndContinue() {
+      if (currentGameWinner) {
+        gameActiveIds.delete(currentGameWinner.id);
+        updateGamePoolCountBadge();
+      }
+      closeGameWinnerModal();
+      if (currentGameMode === 'race') renderInitialRaceTrack();
+      if (currentGameMode === 'wheel') drawMagicWheel();
+      if (currentGameMode === 'hide') setupHideAndSeekGame();
+      if (currentGameMode === 'catmouse') drawCatMouseIdle();
+    }
+
+    async function rewardWinnerTwoPoints() {
+      if (!currentGameWinner) return;
+      const today = new Date().toISOString().split('T')[0];
+      const btn = document.getElementById('btnRewardWinnerPoints');
+      btn.disabled = true;
+      btn.textContent = 'Đang cộng điểm...';
+
+      const { error } = await db.from('behavior_logs').insert([{
+        class_id: currentClass.id,
+        student_id: currentGameWinner.id,
+        user_id: currentClass.user_id,
+        date: today,
+        points: 2,
+        reason: 'Chiến thắng trò chơi lớp học'
+      }]);
+
+      if (error) {
+        alert('Lỗi cộng điểm: ' + error.message);
+        btn.disabled = false;
+        btn.textContent = '🏆 Cộng +2 điểm thi đua hôm nay';
+        return;
+      }
+      btn.textContent = '✅ Đã cộng +2 điểm thi đua!';
+    }
+
+    // --- TRÒ 1: CHẠY ĐUA NGẪU NHIÊN ---
+    const RACER_ICONS = ['🐇', '🦊', '🐯', '🦁', '🐼', '🐨', '🐸', '🦄', '🚀', '🏎️'];
+    let currentRacers = [];
+
+    function pickRandomRacers() {
+      const pool = [...getActiveGameStudents()];
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      return pool.slice(0, Math.min(10, pool.length)).map((st, idx) => ({
+        student: st,
+        icon: RACER_ICONS[idx % RACER_ICONS.length],
+        pos: 2
+      }));
+    }
+
+    function renderInitialRaceTrack() {
+      currentRacers = pickRandomRacers();
+      drawRaceTrackHTML();
+    }
+
+    function drawRaceTrackHTML() {
+      const box = document.getElementById('raceTrackContainer');
+      if (currentRacers.length === 0) {
+        box.innerHTML = `<p class="text-center text-emerald-200 text-xs py-6">Danh sách đang trống!</p>`;
+        return;
+      }
+      box.innerHTML = currentRacers.map(r => `
+        <div class="relative bg-emerald-900/90 border border-emerald-700/70 rounded-xl px-2.5 py-2 flex items-center">
+          <span class="text-[11px] font-bold text-emerald-100 truncate w-28 shrink-0 z-10">${r.student.name}</span>
+          <div class="flex-1 relative h-6 flex items-center">
+            <div class="absolute right-0 top-0 bottom-0 w-1.5 bg-amber-400 rounded-full"></div>
+            <div style="left: calc(${Math.min(88, r.pos)}% - 4px);" class="absolute transition-all duration-100 text-xl leading-none select-none">
+              ${r.icon}
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function startRandomRaceGame() {
+      if (raceInterval) return;
+      currentRacers = pickRandomRacers();
+      drawRaceTrackHTML();
+
+      const btn = document.getElementById('btnStartRace');
+      btn.disabled = true;
+      btn.textContent = '🏃 Các tay đua đang tăng tốc...';
+
+      raceInterval = setInterval(() => {
+        let winner = null;
+        currentRacers.forEach(r => {
+          const burst = Math.random() < 0.18 ? (Math.random() * 5.5) : (Math.random() * 2.6 + 0.4);
+          r.pos += burst;
+          if (r.pos >= 88 && !winner) {
+            winner = r;
+          }
+        });
+        drawRaceTrackHTML();
+
+        if (winner) {
+          clearInterval(raceInterval);
+          raceInterval = null;
+          btn.disabled = false;
+          btn.textContent = '🚀 Chạy đua lượt mới!';
+          announceGameWinner(winner.student, winner.icon, 'Quán quân đường đua!');
+        }
+      }, 95);
+    }
+
+    // --- TRÒ 2: VÒNG QUAY KÌ DIỆU ---
+    const WHEEL_COLORS = ['#6366f1', '#ec4899', '#f59e0b', '#10b981', '#06b6d4', '#8b5cf6', '#f43f5e', '#14b8a6'];
+
+    function drawMagicWheel() {
+      const canvas = document.getElementById('wheelCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const pool = getActiveGameStudents();
+      const count = pool.length;
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const radius = cx - 6;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (count === 0) return;
+
+      const sliceAngle = (2 * Math.PI) / count;
+      pool.forEach((st, i) => {
+        const start = wheelAngle + i * sliceAngle;
+        const end = start + sliceAngle;
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radius, start, end);
+        ctx.closePath();
+        ctx.fillStyle = WHEEL_COLORS[i % WHEEL_COLORS.length];
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(start + sliceAngle / 2);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#ffffff';
+        const fontSize = count > 28 ? 9 : (count > 16 ? 11 : 13);
+        ctx.font = `bold ${fontSize}px sans-serif`;
+        const shortName = st.name.split(' ').slice(-2).join(' ');
+        ctx.fillText(shortName, radius - 12, fontSize / 3);
+        ctx.restore();
+      });
+    }
+
+    function spinMagicWheel() {
+      if (wheelSpinning) return;
+      const pool = getActiveGameStudents();
+      if (pool.length === 0) return;
+
+      wheelSpinning = true;
+      const btn = document.getElementById('btnSpinWheel');
+      btn.disabled = true;
+
+      let velocity = 0.38 + Math.random() * 0.25;
+      const friction = 0.985;
+      let lastSliceIdx = -1;
+
+      function animateWheel() {
+        wheelAngle = (wheelAngle + velocity) % (2 * Math.PI);
+        velocity *= friction;
+        drawMagicWheel();
+
+        // Kim chỉ nằm ở đỉnh trên cùng (-Math.PI / 2)
+        const sliceAngle = (2 * Math.PI) / pool.length;
+        const pointerAngle = (1.5 * Math.PI - wheelAngle + 4 * Math.PI) % (2 * Math.PI);
+        const currentIdx = Math.floor(pointerAngle / sliceAngle) % pool.length;
+
+        if (currentIdx !== lastSliceIdx) {
+          lastSliceIdx = currentIdx;
+          playToneBeep(720, 0.03);
+        }
+
+        if (velocity > 0.0025) {
+          requestAnimationFrame(animateWheel);
+        } else {
+          wheelSpinning = false;
+          btn.disabled = false;
+          const winner = pool[currentIdx];
+          announceGameWinner(winner, '🎡', 'Vòng quay kì diệu gọi tên!');
+        }
+      }
+
+      requestAnimationFrame(animateWheel);
+    }
+
+    // --- TRÒ 3: TRỐN TÌM ---
+    const HIDE_SPOTS = ['🌳 Bụi cây', '🎁 Hộp quà', '⛺ Lều trại', '🏰 Lâu đài', '☁️ Đám mây', '🍄 Nấm khổng lồ', '🎪 Rạp xiếc', '🚀 Tàu vũ trụ', '🏝️ Đảo kho báu'];
+    let hideTargetStudent = null;
+    let hideTargetSlot = 0;
+
+    function setupHideAndSeekGame() {
+      const pool = getActiveGameStudents();
+      if (pool.length === 0) return;
+      hideTargetStudent = pool[Math.floor(Math.random() * pool.length)];
+      hideTargetSlot = Math.floor(Math.random() * 9);
+
+      const grid = document.getElementById('hideSeekGrid');
+      grid.innerHTML = HIDE_SPOTS.map((spot, idx) => `
+        <button id="hideSpotBtn_${idx}" onclick="revealHideSpot(${idx})" class="h-24 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-200 flex flex-col items-center justify-center p-2 text-center shadow-sm active:scale-95 transition">
+          <span class="text-2xl">${spot.split(' ')[0]}</span>
+          <span class="text-[11px] font-bold text-emerald-900 mt-1">${spot.split(' ').slice(1).join(' ')}</span>
+        </button>
+      `).join('');
+    }
+
+    function revealHideSpot(idx) {
+      const btn = document.getElementById(`hideSpotBtn_${idx}`);
+      if (!btn || btn.disabled) return;
+      btn.disabled = true;
+
+      if (idx === hideTargetSlot && hideTargetStudent) {
+        btn.className = 'h-24 rounded-2xl bg-amber-400 border-2 border-amber-600 flex flex-col items-center justify-center p-2 text-center shadow-md';
+        btn.innerHTML = `<span class="text-2xl">🥳</span><span class="text-[11px] font-extrabold text-slate-900 mt-1 line-clamp-2">${hideTargetStudent.name}</span>`;
+        setTimeout(() => {
+          announceGameWinner(hideTargetStudent, '🙈', 'Tìm thấy bạn đang trốn rồi!');
+        }, 300);
+      } else {
+        playToneBeep(320, 0.08);
+        btn.className = 'h-24 rounded-2xl bg-slate-100 border border-slate-200 flex flex-col items-center justify-center p-2 text-center opacity-60';
+        btn.innerHTML = `<span class="text-xl">💨</span><span class="text-[10px] font-semibold text-slate-500 mt-1">Trống trơn!</span>`;
+      }
+    }
+
+    // --- TRÒ 4: ĐUỔI BẮT MÈO CHUỘT ---
+    let catMouseRunners = [];
+    let catActor = { x: 180, y: 135 };
+
+    function buildCatMouseActors() {
+      const pool = [...getActiveGameStudents()];
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      const chosen = pool.slice(0, Math.min(12, pool.length));
+      catMouseRunners = chosen.map(st => ({
+        student: st,
+        x: 40 + Math.random() * 280,
+        y: 35 + Math.random() * 200,
+        vx: (Math.random() - 0.5) * 4.5,
+        vy: (Math.random() - 0.5) * 4.5
+      }));
+      catActor = { x: 180, y: 135 };
+    }
+
+    function drawCatMouseFrame() {
+      const canvas = document.getElementById('catMouseCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Vẽ đàn chuột mang tên học sinh
+      ctx.font = '20px sans-serif';
+      ctx.textAlign = 'center';
+      catMouseRunners.forEach(m => {
+        ctx.fillText('🐭', m.x, m.y);
+        ctx.fillStyle = '#1e293b';
+        ctx.font = 'bold 10px sans-serif';
+        const shortName = m.student.name.split(' ').slice(-2).join(' ');
+        ctx.fillText(shortName, m.x, m.y + 13);
+        ctx.font = '20px sans-serif';
+      });
+
+      // Vẽ chú Mèo rượt đuổi
+      ctx.font = '32px sans-serif';
+      ctx.fillText('🐱', catActor.x, catActor.y);
+    }
+
+    function drawCatMouseIdle() {
+      buildCatMouseActors();
+      document.getElementById('catMouseTimerBadge').textContent = '6.0s';
+      drawCatMouseFrame();
+    }
+
+    function startCatMouseGame() {
+      if (catMouseAnimFrame) return;
+      buildCatMouseActors();
+      if (catMouseRunners.length === 0) return;
+
+      const btn = document.getElementById('btnStartCatMouse');
+      const badge = document.getElementById('catMouseTimerBadge');
+      btn.disabled = true;
+      btn.textContent = '🐱 Mèo đang rượt đuổi...';
+
+      const durationMs = 5500;
+      const startTime = performance.now();
+      let targetIdx = Math.floor(Math.random() * catMouseRunners.length);
+
+      function step(now) {
+        const elapsed = now - startTime;
+        const remainSec = Math.max(0, (durationMs - elapsed) / 1000);
+        badge.textContent = remainSec.toFixed(1) + 's';
+
+        // Đổi mục tiêu ngẫu nhiên trong 3.5 giây đầu để tạo kịch tính
+        if (elapsed < 3500 && Math.random() < 0.04) {
+          targetIdx = Math.floor(Math.random() * catMouseRunners.length);
+        }
+
+        catMouseRunners.forEach(m => {
+          m.x += m.vx;
+          m.y += m.vy;
+          if (m.x < 28 || m.x > 332) m.vx *= -1;
+          if (m.y < 25 || m.y > 245) m.vy *= -1;
+        });
+
+        const targetMouse = catMouseRunners[targetIdx];
+        const chaseSpeed = elapsed > 3800 ? 0.14 : 0.055;
+        catActor.x += (targetMouse.x - catActor.x) * chaseSpeed;
+        catActor.y += (targetMouse.y - catActor.y) * chaseSpeed;
+
+        drawCatMouseFrame();
+
+        if (elapsed < durationMs) {
+          catMouseAnimFrame = requestAnimationFrame(step);
+        } else {
+          catMouseAnimFrame = null;
+          catActor.x = targetMouse.x;
+          catActor.y = targetMouse.y;
+          drawCatMouseFrame();
+          btn.disabled = false;
+          btn.textContent = '🐱 Chơi lượt mới!';
+          announceGameWinner(targetMouse.student, '🐱🐭', 'Mèo đã tóm được bạn!');
+        }
+      }
+
+      catMouseAnimFrame = requestAnimationFrame(step);
+    }
+
+    // =========================================================
     // ĐIỂM DANH TẬP THỂ BẰNG CHỤP ẢNH LỚP (SO KHỚP CHẶT CHẼ)
     // =========================================================
     function openAttendanceMode() {
@@ -2742,7 +3368,7 @@
     }
 
     // =========================================================
-    // LỊCH SỬ, XEM TRƯỚC BẢNG EXCEL & XUẤT FILE (3 MỤC - ĐÃ XẾP A->Z)
+    // LỊCH SỬ, XEM TRƯỚC BẢNG EXCEL & XUẤT FILE (3 MỤC)
     // =========================================================
     function openHistoryMode() {
       const today = new Date().toISOString().split('T')[0];
