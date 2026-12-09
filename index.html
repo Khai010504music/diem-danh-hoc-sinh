@@ -1,537 +1,2979 @@
-<div class="flex items-center justify-between bg-white px-3.5 py-2.5 rounded-xl border border-slate-100">
-    <span class="text-xs font-bold text-slate-600">Lọc theo mục:</span>
-    <div class="flex gap-1 text-[11px] font-semibold">
-      <button onclick="setAdminFilterType('all')" id="admFltAll" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white">Tất cả</button>
-      <button onclick="setAdminFilterType('gvcn')" id="admFltGvcn" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">GVCN</button>
-      <button onclick="setAdminFilterType('clb')" id="admFltClb" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">CLB</button>
-      <button onclick="setAdminFilterType('uni')" id="admFltUni" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">ĐH</button>
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Điểm Danh" />
+  <title>Điểm Danh Khuôn Mặt</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    body { -webkit-tap-highlight-color: transparent; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .safe-top { padding-top: env(safe-area-inset-top, 16px); }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 20px); }
+    @keyframes scanlineMove {
+      0%, 100% { top: 8%; }
+      50% { top: 90%; }
+    }
+    .faceid-scanline { animation: scanlineMove 2.2s ease-in-out infinite; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-indigo-600 text-white px-4 py-3 shadow-md sticky top-0 z-30 safe-top flex items-center justify-between">
+    <div class="flex items-center gap-2 min-w-0">
+      <button id="btnBack" onclick="goHome()" class="hidden shrink-0 p-1.5 rounded-lg bg-indigo-500 active:bg-indigo-700 text-sm font-medium">
+        ← Quay lại
+      </button>
+      <h1 id="headerTitle" class="text-lg font-bold tracking-tight truncate">Điểm Danh Lớp Học</h1>
     </div>
-  </div>
-
-  <div id="adminGroupedContainer" class="space-y-3">
-    <p class="text-xs text-slate-400 py-6 text-center">Đang tải dữ liệu hệ thống...</p>
-  </div>
-</section>
-
-<!-- MÀN HÌNH 1: DANH SÁCH LỚP -->
-<section id="viewClasses" class="hidden space-y-4">
-  <div class="flex items-center justify-between bg-indigo-50 px-3.5 py-2.5 rounded-xl text-xs text-indigo-800 gap-2">
-    <span class="truncate">Tài khoản: <strong id="userEmailLabel">...</strong></span>
-    <button id="btnAdminPanel" onclick="openAdminDashboard()" class="hidden shrink-0 bg-amber-500 text-white font-bold px-2.5 py-1 rounded-lg shadow-sm active:bg-amber-600">
-      👑 Quản trị (<span id="pendingBadgeCount">0</span>)
-    </button>
-  </div>
-
-  <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
-    <label class="block text-sm font-bold text-slate-700">1. Chọn đối tượng điểm danh</label>
-    <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
-      <button type="button" id="tabTypeGvcn" onclick="selectNewClassType('gvcn')" class="py-2 px-1 rounded-lg bg-indigo-600 text-white shadow-sm transition">
-        🏫 GVCN
-      </button>
-      <button type="button" id="tabTypeClb" onclick="selectNewClassType('clb')" class="py-2 px-1 rounded-lg text-slate-600 transition">
-        🎨 Lớp CLB
-      </button>
-      <button type="button" id="tabTypeUni" onclick="selectNewClassType('uni')" class="py-2 px-1 rounded-lg text-slate-600 transition">
-        🎓 Đại học
-      </button>
-    </div>
-    <p id="typeHelperText" class="text-[11px] text-slate-500">
-      Dành cho Giáo viên chủ nhiệm: quản lý điểm danh theo tháng, chấm điểm thi đua cộng/trừ hằng ngày, xếp hạng khen thưởng cuối tháng và gửi Email phụ huynh.
-    </p>
-
-    <div class="flex gap-2">
-      <input id="inputClassName" type="text" placeholder="Tên lớp (VD: Lớp 2A1)..." class="flex-1 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-indigo-500" />
-      <button onclick="addClass()" class="bg-indigo-600 text-white font-semibold px-4 py-2.5 rounded-xl text-sm active:bg-indigo-700 shrink-0">
-        + Tạo lớp
+    <div class="flex items-center gap-2 shrink-0">
+      <span id="modelBadge" class="text-xs bg-amber-400 text-slate-900 font-semibold px-2.5 py-1 rounded-full">Đang tải AI...</span>
+      <button id="btnLogout" onclick="handleLogout()" class="hidden text-xs bg-indigo-800 hover:bg-indigo-900 text-white font-semibold px-2.5 py-1 rounded-lg">
+        Thoát
       </button>
     </div>
-  </div>
+  </header>
 
-  <div class="space-y-2.5">
-    <div class="flex items-center justify-between">
-      <h2 class="text-xs font-bold text-slate-500 uppercase tracking-wider">Danh sách lớp của bạn</h2>
-      <div class="flex gap-1 text-[11px] font-semibold">
-        <button onclick="setFilterType('all')" id="fltAll" class="px-2 py-0.5 rounded-md bg-indigo-600 text-white">Tất cả</button>
-        <button onclick="setFilterType('gvcn')" id="fltGvcn" class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-600">GVCN</button>
-        <button onclick="setFilterType('clb')" id="fltClb" class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-600">CLB</button>
-        <button onclick="setFilterType('uni')" id="fltUni" class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-600">ĐH</button>
-      </div>
-    </div>
-    <div id="classList" class="space-y-2.5">
-      <p class="text-center text-slate-400 py-8 text-sm">Đang tải danh sách lớp...</p>
-    </div>
-  </div>
-</section>
-
-<!-- MÀN HÌNH 2: CHI TIẾT LỚP & QUẢN LÝ HỌC SINH / SINH VIÊN -->
-<section id="viewStudents" class="hidden space-y-4">
-  <div id="viewingOwnerBanner" class="hidden bg-amber-50 border border-amber-200 px-3.5 py-2 rounded-xl text-xs text-amber-900 font-medium">
-    👑 Đang xem dữ liệu lớp của tài khoản: <strong id="viewingOwnerEmail">...</strong>
-  </div>
-
-  <div class="grid grid-cols-2 gap-2.5">
-    <button onclick="openAttendanceMode()" class="col-span-2 bg-emerald-600 text-white font-bold py-3.5 px-4 rounded-2xl shadow-sm active:bg-emerald-700 flex items-center justify-center gap-2 text-base">
-      🤳 Điểm danh Khuôn mặt (Face ID / Ảnh)
-    </button>
-    <button onclick="toggleBulkModal(true)" class="bg-white border border-indigo-200 text-indigo-700 font-bold py-2.5 px-3 rounded-xl text-xs active:bg-indigo-50">
-      📂 Kéo thả Excel / Nhập DS
-    </button>
-    <button onclick="openHistoryMode()" class="bg-white border border-slate-200 text-slate-700 font-semibold py-2.5 px-3 rounded-xl text-xs active:bg-slate-100">
-      📋 Lịch sử & Xuất Excel
-    </button>
-    <button id="btnOpenEmulation" onclick="openEmulationMode()" class="hidden bg-amber-500 text-white font-bold py-2.5 px-3 rounded-xl text-xs shadow-sm active:bg-amber-600 flex items-center justify-center gap-1">
-      🏆 Thi đua & Khen thưởng
-    </button>
-    <button id="btnOpenEvaluation" onclick="openEvaluationMode()" class="hidden bg-indigo-600 text-white font-bold py-2.5 px-3 rounded-xl text-xs shadow-sm active:bg-indigo-700 flex items-center justify-center gap-1">
-      ✉️ Gửi Email phụ huynh
+  <!-- Banner thông báo nóng dành riêng cho Admin -->
+  <div id="adminLiveToast" class="hidden fixed top-16 left-4 right-4 max-w-lg mx-auto z-50 bg-amber-500 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center justify-between gap-2">
+    <div class="text-xs font-bold" id="adminLiveToastText">🔔 Có tài khoản mới đang chờ duyệt!</div>
+    <button onclick="openAdminDashboard(); hideAdminToast();" class="shrink-0 bg-white text-amber-900 font-extrabold px-3 py-1.5 rounded-xl text-xs">
+      Duyệt ngay
     </button>
   </div>
 
-  <!-- Khung Kéo thả Excel / Nhập hàng loạt -->
-  <div id="bulkBox" class="hidden bg-white p-4 rounded-2xl shadow-sm border border-indigo-200 space-y-3">
-    <div class="flex justify-between items-center border-b border-slate-100 pb-2">
-      <span class="text-sm font-bold text-indigo-700">Nhập danh sách từ file Excel hoặc gõ tay</span>
-      <button onclick="toggleBulkModal(false)" class="text-slate-400 text-base font-bold">✕</button>
-    </div>
+  <!-- Main Content -->
+  <main class="flex-1 p-4 max-w-lg w-full mx-auto safe-bottom">
 
-    <div id="excelDropZone" onclick="document.getElementById('excelImportInput').click()" class="border-2 border-dashed border-indigo-300 bg-indigo-50/60 hover:bg-indigo-50 rounded-2xl p-5 text-center cursor-pointer transition space-y-1.5">
-      <div class="text-2xl">📊</div>
-      <p class="text-sm font-bold text-indigo-800">Kéo thả file Excel (.xlsx, .xls) vào đây</p>
-      <p class="text-xs text-slate-500">hoặc chạm để chọn tệp từ điện thoại / máy tính</p>
-      <p id="excelDropFilterHint" class="text-[11px] text-emerald-700 font-medium pt-1">
-        Tự động lọc lấy đúng các trường cần thiết và bỏ qua cột thừa
-      </p>
-      <input type="file" id="excelImportInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelFileSelect(event)" />
-    </div>
+    <!-- MÀN HÌNH 0: ĐĂNG NHẬP / ĐĂNG KÝ TÀI KHOẢN -->
+    <section id="viewAuth" class="space-y-4 pt-4">
+      <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+        <div class="text-center space-y-1">
+          <div class="w-14 h-14 bg-indigo-100 text-indigo-600 rounded-2xl flex items-center justify-center text-2xl mx-auto mb-2">🎓</div>
+          <h2 id="authTitle" class="text-xl font-bold text-slate-800">Đăng nhập tài khoản</h2>
+          <p class="text-xs text-slate-500">Hệ thống điểm danh khuôn mặt (Cần Quản trị viên phê duyệt để sử dụng)</p>
+        </div>
 
-    <div id="excelPreviewBox" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-2.5">
-      <div class="flex items-center justify-between">
-        <span id="excelPreviewCount" class="text-xs font-bold text-emerald-800">Tìm thấy 0 dòng hợp lệ</span>
-        <button onclick="clearExcelPreview()" class="text-xs text-rose-600 font-semibold">Xóa tệp</button>
-      </div>
-      <div id="excelPreviewList" class="max-h-48 overflow-y-auto bg-white rounded-lg p-2 divide-y divide-slate-100 text-xs"></div>
-      <button onclick="confirmImportExcelRows()" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-sm shadow-sm active:bg-emerald-700">
-        ✅ Xác nhận thêm vào lớp
-      </button>
-    </div>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Email đăng nhập</label>
+            <input id="authEmail" type="email" placeholder="giaovien@gmail.com" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Mật khẩu (tối thiểu 6 ký tự)</label>
+            <input id="authPassword" type="password" placeholder="••••••" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-indigo-500" />
+          </div>
+        </div>
 
-    <details class="pt-1">
-      <summary class="text-xs font-semibold text-slate-500 cursor-pointer select-none">Hoặc dán văn bản thủ công (mỗi dòng 1 người)</summary>
-      <div class="pt-2 space-y-2">
-        <div id="bulkGuideText" class="text-[11px] text-slate-500 leading-relaxed"></div>
-        <textarea id="bulkNames" rows="4" class="w-full border border-slate-300 rounded-xl p-2.5 text-xs focus:outline-none focus:border-indigo-500"></textarea>
-        <button onclick="addBulkStudents()" class="w-full bg-indigo-600 text-white font-semibold py-2 rounded-xl text-xs active:bg-indigo-700">
-          Lưu danh sách văn bản
+        <button id="btnAuthSubmit" onclick="handleAuthSubmit()" class="w-full bg-indigo-600 text-white font-bold py-3 rounded-xl text-sm shadow-sm active:bg-indigo-700">
+          Đăng nhập
         </button>
-      </div>
-    </details>
-  </div>
 
-  <!-- Modal sửa thông tin chi tiết -->
-  <div id="editStudentModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl w-full max-w-md p-5 space-y-3 shadow-xl max-h-[90vh] overflow-y-auto">
-      <div class="flex justify-between items-center border-b border-slate-100 pb-2">
-        <h3 class="font-bold text-slate-800 text-base">Thông tin chi tiết</h3>
-        <button onclick="closeEditStudent()" class="text-slate-400 text-lg font-bold">✕</button>
+        <div class="text-center pt-2 border-t border-slate-100">
+          <button id="btnToggleAuth" onclick="toggleAuthMode()" class="text-xs font-semibold text-indigo-600">
+            Chưa có tài khoản? Bấm vào đây để Đăng ký mới
+          </button>
+        </div>
       </div>
-      <div class="space-y-2.5 text-sm">
+    </section>
+
+    <!-- MÀN HÌNH CHỜ DUYỆT -->
+    <section id="viewPendingApproval" class="hidden space-y-4 pt-6">
+      <div class="bg-white p-6 rounded-2xl shadow-sm border border-amber-200 text-center space-y-3">
+        <div class="w-16 h-16 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center text-3xl mx-auto">⏳</div>
+        <h2 class="text-lg font-bold text-slate-800">Tài khoản đang chờ phê duyệt</h2>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Tài khoản <strong id="pendingEmailText" class="text-indigo-700">...</strong> đã đăng ký thành công nhưng chưa được Quản trị viên kích hoạt quyền sử dụng.
+        </p>
+        <p class="text-xs text-emerald-700 font-medium">
+          🔔 Hệ thống đã tự động gửi thông báo đến điện thoại của Quản trị viên!
+        </p>
+        <div class="pt-2 flex gap-2">
+          <button onclick="recheckApprovalStatus()" class="flex-1 bg-indigo-600 text-white font-bold py-2.5 rounded-xl text-xs active:bg-indigo-700">
+            🔄 Kiểm tra lại / Nhắc duyệt
+          </button>
+          <button onclick="handleLogout()" class="px-4 bg-slate-100 text-slate-700 font-semibold py-2.5 rounded-xl text-xs">
+            Đăng xuất
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MÀN HÌNH QUẢN TRỊ ADMIN -->
+    <section id="viewAdminPanel" class="hidden space-y-4">
+      <div class="bg-amber-50 border border-amber-200 p-4 rounded-2xl flex items-center justify-between gap-2">
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Họ và tên *</label>
-          <input id="editStName" type="text" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+          <h2 class="text-sm font-bold text-amber-900">👑 Quản trị & Phân loại Hệ thống</h2>
+          <p class="text-xs text-amber-800">Duyệt tài khoản và kiểm tra dữ liệu từng giáo viên</p>
         </div>
-        <div id="fieldEditCode">
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Mã sinh viên (MSV)</label>
-          <input id="editStCode" type="text" placeholder="Ví dụ: 225101001" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
-        </div>
-        <div id="fieldEditSubClass">
-          <label id="lblEditSubClass" class="block text-xs font-semibold text-slate-600 mb-1">Lớp gốc / Lớp hành chính</label>
-          <input id="editStSubClass" type="text" placeholder="Ví dụ: 2A1 hoặc K17A" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
-        </div>
-        <div id="fieldEditDob">
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Ngày sinh</label>
-          <input id="editStDob" type="text" placeholder="Ví dụ: 15/09/2018" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
-        </div>
-        <div id="fieldEditParent">
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Tên bố / mẹ</label>
-          <input id="editStParent" type="text" placeholder="Ví dụ: Nguyễn Văn A" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
-        </div>
-        <div id="fieldEditPhone">
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Số điện thoại (SĐT)</label>
-          <input id="editStPhone" type="tel" placeholder="Ví dụ: 0912345678" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
-        </div>
-        <div id="fieldEditEmail">
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Email phụ huynh / sinh viên</label>
-          <input id="editStEmail" type="email" placeholder="Ví dụ: phuhuynh@gmail.com" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Ghi chú</label>
-          <input id="editStNote" type="text" placeholder="Ghi chú thêm..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+        <div class="flex gap-1.5 shrink-0">
+          <button onclick="sendTestNotificationToAdmin()" class="bg-indigo-600 text-white px-2.5 py-1.5 rounded-xl text-xs font-bold shadow-sm">
+            🔔 Thử chuông
+          </button>
+          <button onclick="loadAdminDashboard()" class="bg-white border border-amber-300 text-amber-900 px-2.5 py-1.5 rounded-xl text-xs font-bold shadow-sm">
+            🔄
+          </button>
         </div>
       </div>
-      <div class="flex gap-2 pt-2">
-        <button onclick="closeEditStudent()" class="flex-1 bg-slate-100 text-slate-700 font-semibold py-2.5 rounded-xl text-sm">Hủy</button>
-        <button onclick="saveStudentInfo()" class="flex-1 bg-indigo-600 text-white font-bold py-2.5 rounded-xl text-sm">Lưu thông tin</button>
-      </div>
-    </div>
-  </div>
 
-  <!-- Modal quản lý nhiều ảnh mẫu -->
-  <div id="faceSamplesModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl w-full max-w-md p-5 space-y-3.5 shadow-xl">
-      <div class="flex justify-between items-center border-b border-slate-100 pb-2">
-        <div>
-          <h3 id="faceModalStudentName" class="font-bold text-slate-800 text-base">Ảnh mẫu nhận diện</h3>
-          <p id="faceModalCountText" class="text-xs text-emerald-700 font-semibold">Hiện có 0 ảnh mẫu</p>
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm">
+          <p id="statTotalUsers" class="text-lg font-extrabold text-indigo-600">0</p>
+          <p class="text-[11px] text-slate-500 font-medium">Tài khoản</p>
         </div>
-        <button onclick="closeFaceSamplesModal()" class="text-slate-400 text-lg font-bold">✕</button>
+        <div class="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm">
+          <p id="statPendingUsers" class="text-lg font-extrabold text-amber-600">0</p>
+          <p class="text-[11px] text-slate-500 font-medium">Chờ duyệt</p>
+        </div>
+        <div class="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm">
+          <p id="statTotalClasses" class="text-lg font-extrabold text-emerald-600">0</p>
+          <p class="text-[11px] text-slate-500 font-medium">Tổng số lớp</p>
+        </div>
       </div>
 
-      <p class="text-xs text-slate-500 leading-relaxed">
-        Bạn có thể chọn <strong>cùng lúc nhiều ảnh</strong> từ thư viện hoặc chụp thêm nhiều lần (góc chính diện, hơi nghiêng, đủ sáng...) để AI nhận diện chuẩn xác nhất và không nhầm với người lạ.
-      </p>
+      <div class="flex items-center justify-between bg-white px-3.5 py-2.5 rounded-xl border border-slate-100">
+        <span class="text-xs font-bold text-slate-600">Lọc theo mục:</span>
+        <div class="flex gap-1 text-[11px] font-semibold">
+          <button onclick="setAdminFilterType('all')" id="admFltAll" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white">Tất cả</button>
+          <button onclick="setAdminFilterType('gvcn')" id="admFltGvcn" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">GVCN</button>
+          <button onclick="setAdminFilterType('clb')" id="admFltClb" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">CLB</button>
+          <button onclick="setAdminFilterType('uni')" id="admFltUni" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">ĐH</button>
+        </div>
+      </div>
 
-      <button onclick="document.getElementById('faceRegisterInput').click()" class="w-full bg-indigo-600 text-white font-bold py-3 rounded-xl text-sm shadow-sm active:bg-indigo-700 flex items-center justify-center gap-2">
-        📸 Chụp hoặc Chọn thêm ảnh mẫu (tối đa 5 ảnh)
-      </button>
+      <div id="adminGroupedContainer" class="space-y-3">
+        <p class="text-xs text-slate-400 py-6 text-center">Đang tải dữ liệu hệ thống...</p>
+      </div>
+    </section>
 
-      <button id="btnClearFaceSamples" onclick="clearAllFaceSamples()" class="hidden w-full bg-rose-50 text-rose-600 font-semibold py-2.5 rounded-xl text-xs border border-rose-200 active:bg-rose-100">
-        🗑️ Xóa toàn bộ ảnh mẫu cũ để lấy lại từ đầu
-      </button>
-
-      <button onclick="closeFaceSamplesModal()" class="w-full bg-slate-100 text-slate-700 font-semibold py-2.5 rounded-xl text-sm">
-        Đóng
-      </button>
-    </div>
-  </div>
-
-  <!-- Khu vực Danh sách thành viên & Thanh công cụ Xóa hàng loạt -->
-  <div class="space-y-2.5">
-    <div class="flex justify-between items-center gap-2">
-      <h2 class="text-sm font-semibold text-slate-500 uppercase">Danh sách (<span id="studentCount">0</span>)</h2>
-      <button id="btnToggleSelectMode" onclick="toggleStudentSelectMode()" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 active:bg-rose-100">
-        ☑️ Chọn xóa nhiều
-      </button>
-    </div>
-
-    <!-- Thanh công cụ nổi bật khi bật chế độ Chọn nhiều -->
-    <div id="bulkDeleteToolbar" class="hidden bg-rose-50 border border-rose-200 p-3 rounded-2xl flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2">
-        <button onclick="selectAllStudents(true)" class="text-xs font-bold bg-white border border-slate-300 text-slate-700 px-2.5 py-1.5 rounded-lg">
-          Chọn tất cả
-        </button>
-        <button onclick="selectAllStudents(false)" class="text-xs font-semibold text-slate-500 px-2 py-1.5">
-          Bỏ chọn
+    <!-- MÀN HÌNH 1: DANH SÁCH LỚP -->
+    <section id="viewClasses" class="hidden space-y-4">
+      <div class="flex items-center justify-between bg-indigo-50 px-3.5 py-2.5 rounded-xl text-xs text-indigo-800 gap-2">
+        <span class="truncate">Tài khoản: <strong id="userEmailLabel">...</strong></span>
+        <button id="btnAdminPanel" onclick="openAdminDashboard()" class="hidden shrink-0 bg-amber-500 text-white font-bold px-2.5 py-1 rounded-lg shadow-sm active:bg-amber-600">
+          👑 Quản trị (<span id="pendingBadgeCount">0</span>)
         </button>
       </div>
-      <button id="btnConfirmBulkDelete" onclick="deleteSelectedStudents()" class="bg-rose-600 text-white font-bold px-3.5 py-1.5 rounded-xl text-xs shadow-sm active:bg-rose-700">
-        🗑️ Xóa đã chọn (0)
-      </button>
-    </div>
 
-    <div id="studentList" class="space-y-2"></div>
-  </div>
-
-  <input type="file" id="faceRegisterInput" accept="image/*" multiple class="hidden" onchange="handleFaceRegister(event)" />
-</section>
-
-<!-- MÀN HÌNH 3: ĐIỂM DANH KHUÔN MẶT (TRỰC TIẾP NHƯ FACE ID + CHỤP ẢNH LỚP) -->
-<section id="viewAttendance" class="hidden space-y-4">
-  <!-- Thanh chuyển đổi 2 chế độ quét -->
-  <div class="grid grid-cols-2 gap-1.5 bg-slate-200 p-1 rounded-2xl text-xs font-bold">
-    <button id="tabScanFaceId" onclick="switchAttendanceScanMode('faceid')" class="py-2.5 px-2 rounded-xl bg-indigo-600 text-white shadow-sm flex items-center justify-center gap-1.5">
-      🤳 Quét trực tiếp (Face ID)
-    </button>
-    <button id="tabScanPhoto" onclick="switchAttendanceScanMode('photo')" class="py-2.5 px-2 rounded-xl text-slate-700 flex items-center justify-center gap-1.5">
-      📷 Chụp / Chọn ảnh lớp
-    </button>
-  </div>
-
-  <!-- CHẾ ĐỘ A: QUÉT CAMERA TRỰC TIẾP NHƯ FACE ID -->
-  <div id="panelScanFaceId" class="bg-slate-900 text-white p-4 rounded-2xl shadow-md space-y-3">
-    <div class="flex items-center justify-between gap-2">
-      <div>
-        <p class="text-sm font-bold text-emerald-400">🤳 Quét nhận diện trực tiếp</p>
-        <p class="text-[11px] text-slate-300">Đưa khuôn mặt vào khung tròn, hệ thống tự tích có mặt từng người</p>
-      </div>
-      <button id="btnFlipCamera" onclick="flipFaceIdCamera()" class="hidden shrink-0 bg-slate-800 border border-slate-600 text-white px-2.5 py-1.5 rounded-xl text-xs font-semibold active:bg-slate-700">
-        🔄 Đổi cam
-      </button>
-    </div>
-
-    <!-- Khung Camera trực tiếp kiểu Face ID -->
-    <div id="faceIdViewport" class="relative w-full aspect-[3/4] max-h-96 mx-auto bg-black rounded-2xl overflow-hidden border-2 border-slate-700 flex items-center justify-center">
-      <video id="faceIdVideo" autoplay muted playsinline class="w-full h-full object-cover"></video>
-      <canvas id="faceIdOverlay" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
-
-      <!-- Khung định vị Face ID ở giữa màn hình -->
-      <div id="faceIdRing" class="pointer-events-none w-52 h-64 rounded-[44%] border-4 border-dashed border-indigo-400/80 relative overflow-hidden transition-colors duration-200">
-        <div class="faceid-scanline absolute left-0 right-0 h-0.5 bg-emerald-400 shadow-[0_0_10px_#34d399]"></div>
-      </div>
-
-      <!-- Nhãn kết quả nổi bật ngay trên màn hình camera -->
-      <div id="faceIdStatusPill" class="absolute bottom-3 left-3 right-3 bg-black/75 backdrop-blur-sm text-white text-center py-2 px-3 rounded-xl text-xs font-bold border border-white/10">
-        Bấm "Bật Camera Face ID" bên dưới để bắt đầu quét
-      </div>
-    </div>
-
-    <div class="flex gap-2">
-      <button id="btnStartFaceId" onclick="startFaceIdScanner()" class="flex-1 bg-emerald-500 text-slate-950 font-extrabold py-3 rounded-xl text-sm shadow active:bg-emerald-400">
-        ▶ Bật Camera Face ID
-      </button>
-      <button id="btnStopFaceId" onclick="stopFaceIdScanner()" class="hidden flex-1 bg-rose-600 text-white font-bold py-3 rounded-xl text-sm active:bg-rose-700">
-        ⏹ Tạm dừng Camera
-      </button>
-    </div>
-  </div>
-
-  <!-- CHẾ ĐỘ B: CHỤP ẢNH CẢ LỚP / CHỌN ẢNH TỪ THƯ VIỆN -->
-  <div id="panelScanPhoto" class="hidden space-y-3">
-    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 text-center space-y-3">
-      <p class="text-sm text-slate-600">Chụp ảnh cả lớp hoặc chọn ảnh từ thư viện (Người lạ sẽ báo đỏ và không tích nhầm):</p>
-      <label class="block w-full bg-indigo-600 text-white font-bold py-3.5 px-4 rounded-2xl cursor-pointer active:bg-indigo-700 shadow-sm">
-        📷 Chụp / Chọn ảnh lớp học
-        <input type="file" id="attendancePhotoInput" accept="image/*" class="hidden" onchange="processAttendancePhoto(event)" />
-      </label>
-      <p class="text-xs text-slate-400">Mẹo: Lớp đông 40+ bạn nên chụp 2–3 góc gần nhau, hệ thống tự cộng dồn người có mặt.</p>
-    </div>
-
-    <div id="canvasWrapper" class="hidden relative bg-black rounded-2xl overflow-hidden shadow">
-      <canvas id="resultCanvas" class="w-full h-auto block"></canvas>
-    </div>
-
-    <div id="scanStatus" class="hidden text-center text-sm font-medium text-indigo-600 py-2"></div>
-  </div>
-
-  <!-- Bảng kết quả điểm danh trực tiếp dùng chung cho cả 2 chế độ -->
-  <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
-    <div class="flex justify-between items-center border-b border-slate-100 pb-2">
-      <span class="font-bold text-slate-800">Kết quả điểm danh hôm nay</span>
-      <span id="presentSummary" class="text-xs font-bold bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full">0/0 có mặt</span>
-    </div>
-    <p class="text-xs text-slate-400">Chạm vào tên để bổ sung/đổi trạng thái thủ công nếu cần:</p>
-    <div id="attendanceChecklist" class="divide-y divide-slate-100 max-h-80 overflow-y-auto"></div>
-    <button onclick="saveAttendance()" class="w-full bg-emerald-600 text-white font-bold py-3.5 rounded-2xl shadow active:bg-emerald-700 text-base">
-      ✅ Lưu điểm danh lên hệ thống
-    </button>
-  </div>
-</section>
-
-<!-- MÀN HÌNH 4: LỊCH SỬ ĐIỂM DANH, XEM TRƯỚC & XUẤT EXCEL -->
-<section id="viewHistory" class="hidden space-y-3">
-  <div class="bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200 space-y-3">
-    <div id="monthPickerRow" class="flex items-center justify-between">
-      <span class="text-sm font-bold text-emerald-900">Chọn tháng xuất Excel:</span>
-      <input type="month" id="exportMonthInput" class="border border-emerald-300 bg-white rounded-xl px-3 py-1.5 text-sm font-medium text-slate-800" />
-    </div>
-    <div class="grid grid-cols-2 gap-2">
-      <button onclick="prepareExcelExport(true)" class="bg-white border border-emerald-500 text-emerald-800 font-bold py-3 px-3 rounded-xl text-xs shadow-sm active:bg-emerald-100 flex items-center justify-center gap-1.5">
-        👁️ Xem trước bảng Excel
-      </button>
-      <button onclick="prepareExcelExport(false)" class="bg-emerald-600 text-white font-bold py-3 px-3 rounded-xl text-xs shadow-sm active:bg-emerald-700 flex items-center justify-center gap-1.5">
-        📥 Xuất file (.xlsx)
-      </button>
-    </div>
-    <p id="excelExportNote" class="text-[11px] text-emerald-800 leading-tight"></p>
-  </div>
-
-  <div class="bg-white p-3.5 rounded-2xl border border-slate-100 flex items-center justify-between">
-    <span class="text-sm font-semibold text-slate-700">Xem nhanh theo ngày:</span>
-    <input type="date" id="historyDateInput" onchange="loadHistory()" class="border border-slate-300 rounded-xl px-3 py-1.5 text-sm" />
-  </div>
-  <div id="historyList" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2"></div>
-</section>
-
-<!-- MÀN HÌNH 5: ĐÁNH GIÁ HỌC SINH & GỬI EMAIL PHỤ HUYNH (GVCN) -->
-<section id="viewEvaluation" class="hidden space-y-3">
-  <div class="bg-indigo-50 p-3.5 rounded-2xl border border-indigo-100 text-xs text-indigo-900 space-y-1">
-    <p class="font-bold">✉️ Gửi nhận xét trực tiếp tới Email phụ huynh</p>
-    <p class="text-indigo-700">Chạm vào từng học sinh bên dưới để soạn nhận xét. Ứng dụng sẽ tự mở Gmail/Mail trên máy với đầy đủ địa chỉ, tiêu đề và nội dung sẵn sàng gửi.</p>
-  </div>
-  <div id="evaluationStudentList" class="space-y-2"></div>
-
-  <div id="evalComposeModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl w-full max-w-md p-5 space-y-3 shadow-xl max-h-[90vh] overflow-y-auto">
-      <div class="flex justify-between items-center border-b border-slate-100 pb-2">
-        <div>
-          <h3 id="evalStudentTitle" class="font-bold text-slate-800 text-base">Nhận xét học sinh</h3>
-          <p id="evalParentInfo" class="text-xs text-slate-500">...</p>
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+        <label class="block text-sm font-bold text-slate-700">1. Chọn đối tượng điểm danh</label>
+        <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+          <button type="button" id="tabTypeGvcn" onclick="selectNewClassType('gvcn')" class="py-2 px-1 rounded-lg bg-indigo-600 text-white shadow-sm transition">
+            🏫 GVCN
+          </button>
+          <button type="button" id="tabTypeClb" onclick="selectNewClassType('clb')" class="py-2 px-1 rounded-lg text-slate-600 transition">
+            🎨 Lớp CLB
+          </button>
+          <button type="button" id="tabTypeUni" onclick="selectNewClassType('uni')" class="py-2 px-1 rounded-lg text-slate-600 transition">
+            🎓 Đại học
+          </button>
         </div>
-        <button onclick="closeEvalModal()" class="text-slate-400 text-lg font-bold">✕</button>
-      </div>
+        <p id="typeHelperText" class="text-[11px] text-slate-500">
+          Dành cho Giáo viên chủ nhiệm: quản lý điểm danh theo tháng, chấm điểm thi đua cộng/trừ hằng ngày, xếp hạng khen thưởng cuối tháng và gửi Email phụ huynh.
+        </p>
 
-      <div>
-        <label class="block text-xs font-semibold text-slate-600 mb-1">Email phụ huynh nhận thư *</label>
-        <input id="evalEmailInput" type="email" placeholder="Nhập email phụ huynh..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
-      </div>
-
-      <div>
-        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Chọn nhanh mẫu nhận xét (bấm để chèn):</label>
-        <div class="flex flex-wrap gap-1.5">
-          <button type="button" onclick="appendEvalPreset('Hôm nay con đi học đúng giờ, ngoan và hăng hái phát biểu xây dựng bài.')" class="text-[11px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-lg active:bg-emerald-100">
-            🌟 Hăng hái phát biểu
-          </button>
-          <button type="button" onclick="appendEvalPreset('Con hoàn thành tốt các bài tập trên lớp, chữ viết sạch sẽ, tiến bộ.')" class="text-[11px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-lg active:bg-emerald-100">
-            ✅ Hoàn thành tốt bài
-          </button>
-          <button type="button" onclick="appendEvalPreset('Con hòa đồng, lễ phép với thầy cô và tích cực tham gia hoạt động tập thể.')" class="text-[11px] bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-1 rounded-lg active:bg-indigo-100">
-            🤝 Ngoan, lễ phép
-          </button>
-          <button type="button" onclick="appendEvalPreset('Trong giờ học con còn hơi mất tập trung, gia đình nhắc nhở thêm giúp thầy/cô nhé.')" class="text-[11px] bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-1 rounded-lg active:bg-amber-100">
-            ⚠️ Nhắc tập trung
-          </button>
-          <button type="button" onclick="appendEvalPreset('Con cần ôn lại bài cũ ở nhà và chuẩn bị đầy đủ đồ dùng học tập cho buổi học sau.')" class="text-[11px] bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-1 rounded-lg active:bg-amber-100">
-            📚 Nhắc chuẩn bị bài
+        <div class="flex gap-2">
+          <input id="inputClassName" type="text" placeholder="Tên lớp (VD: Lớp 2A1)..." class="flex-1 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-indigo-500" />
+          <button onclick="addClass()" class="bg-indigo-600 text-white font-semibold px-4 py-2.5 rounded-xl text-sm active:bg-indigo-700 shrink-0">
+            + Tạo lớp
           </button>
         </div>
       </div>
 
-      <div>
-        <label class="block text-xs font-semibold text-slate-600 mb-1">Nội dung đánh giá gửi phụ huynh *</label>
-        <textarea id="evalTextInput" rows="4" placeholder="Nhập nội dung nhận xét tình hình học tập, rèn luyện của em..." class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:outline-none focus:border-indigo-500"></textarea>
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold text-slate-500 uppercase tracking-wider">Danh sách lớp của bạn</h2>
+          <div class="flex gap-1 text-[11px] font-semibold">
+            <button onclick="setFilterType('all')" id="fltAll" class="px-2 py-0.5 rounded-md bg-indigo-600 text-white">Tất cả</button>
+            <button onclick="setFilterType('gvcn')" id="fltGvcn" class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-600">GVCN</button>
+            <button onclick="setFilterType('clb')" id="fltClb" class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-600">CLB</button>
+            <button onclick="setFilterType('uni')" id="fltUni" class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-600">ĐH</button>
+          </div>
+        </div>
+        <div id="classList" class="space-y-2.5">
+          <p class="text-center text-slate-400 py-8 text-sm">Đang tải danh sách lớp...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- MÀN HÌNH 2: CHI TIẾT LỚP & QUẢN LÝ HỌC SINH / SINH VIÊN -->
+    <section id="viewStudents" class="hidden space-y-4">
+      <div id="viewingOwnerBanner" class="hidden bg-amber-50 border border-amber-200 px-3.5 py-2 rounded-xl text-xs text-amber-900 font-medium">
+        👑 Đang xem dữ liệu lớp của tài khoản: <strong id="viewingOwnerEmail">...</strong>
       </div>
 
-      <div class="flex gap-2 pt-1">
-        <button onclick="closeEvalModal()" class="px-4 bg-slate-100 text-slate-700 font-semibold py-2.5 rounded-xl text-sm">Đóng</button>
-        <button onclick="saveAndSendEvaluationEmail()" class="flex-1 bg-indigo-600 text-white font-bold py-2.5 rounded-xl text-sm shadow-sm active:bg-indigo-700">
-          📤 Lưu & Mở Email gửi ngay
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="openAttendanceMode()" class="col-span-2 bg-emerald-600 text-white font-bold py-3.5 px-4 rounded-2xl shadow-sm active:bg-emerald-700 flex items-center justify-center gap-2 text-base">
+          🤳 Điểm danh Khuôn mặt (Face ID / Ảnh)
+        </button>
+        <button onclick="toggleBulkModal(true)" class="bg-white border border-indigo-200 text-indigo-700 font-bold py-2.5 px-3 rounded-xl text-xs active:bg-indigo-50">
+          📂 Kéo thả Excel / Nhập DS
+        </button>
+        <button onclick="openHistoryMode()" class="bg-white border border-slate-200 text-slate-700 font-semibold py-2.5 px-3 rounded-xl text-xs active:bg-slate-100">
+          📋 Lịch sử & Xuất Excel
+        </button>
+        <button id="btnOpenEmulation" onclick="openEmulationMode()" class="hidden bg-amber-500 text-white font-bold py-2.5 px-3 rounded-xl text-xs shadow-sm active:bg-amber-600 flex items-center justify-center gap-1">
+          🏆 Thi đua & Khen thưởng
+        </button>
+        <button id="btnOpenEvaluation" onclick="openEvaluationMode()" class="hidden bg-indigo-600 text-white font-bold py-2.5 px-3 rounded-xl text-xs shadow-sm active:bg-indigo-700 flex items-center justify-center gap-1">
+          ✉️ Gửi Email phụ huynh
         </button>
       </div>
-    </div>
-  </div>
-</section>
 
-<!-- MÀN HÌNH 6: THI ĐUA HẰNG NGÀY & KHEN THƯỞNG CUỐI THÁNG (GVCN) -->
-<section id="viewEmulation" class="hidden space-y-3">
-  <div class="grid grid-cols-2 gap-1.5 bg-slate-200 p-1 rounded-xl text-xs font-bold">
-    <button id="tabEmuDaily" onclick="switchEmulationTab('daily')" class="py-2 rounded-lg bg-indigo-600 text-white shadow-sm">
-      ⚡ Cộng/Trừ trong ngày
-    </button>
-    <button id="tabEmuMonthly" onclick="switchEmulationTab('monthly')" class="py-2 rounded-lg text-slate-700">
-      🏅 Khen thưởng cuối tháng
-    </button>
-  </div>
+      <!-- Khung Kéo thả Excel / Nhập hàng loạt -->
+      <div id="bulkBox" class="hidden bg-white p-4 rounded-2xl shadow-sm border border-indigo-200 space-y-3">
+        <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+          <span class="text-sm font-bold text-indigo-700">Nhập danh sách từ file Excel hoặc gõ tay</span>
+          <button onclick="toggleBulkModal(false)" class="text-slate-400 text-base font-bold">✕</button>
+        </div>
 
-  <div id="emuDailyPanel" class="space-y-3">
-    <div class="bg-white p-3.5 rounded-2xl border border-slate-100 flex items-center justify-between">
-      <span class="text-xs font-bold text-slate-700">Ngày chấm thi đua:</span>
-      <input type="date" id="emuDateInput" onchange="loadEmulationData()" class="border border-slate-300 rounded-xl px-3 py-1.5 text-sm font-medium" />
-    </div>
-    <div id="emuDailyStudentList" class="space-y-2"></div>
-  </div>
+        <div id="excelDropZone" onclick="document.getElementById('excelImportInput').click()" class="border-2 border-dashed border-indigo-300 bg-indigo-50/60 hover:bg-indigo-50 rounded-2xl p-5 text-center cursor-pointer transition space-y-1.5">
+          <div class="text-2xl">📊</div>
+          <p class="text-sm font-bold text-indigo-800">Kéo thả file Excel (.xlsx, .xls) vào đây</p>
+          <p class="text-xs text-slate-500">hoặc chạm để chọn tệp từ điện thoại / máy tính</p>
+          <p id="excelDropFilterHint" class="text-[11px] text-emerald-700 font-medium pt-1">
+            Tự động lọc lấy đúng các trường cần thiết và bỏ qua cột thừa
+          </p>
+          <input type="file" id="excelImportInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelFileSelect(event)" />
+        </div>
 
-  <div id="emuMonthlyPanel" class="hidden space-y-3">
-    <div class="bg-amber-50 p-4 rounded-2xl border border-amber-200 space-y-3">
-      <div class="flex items-center justify-between">
-        <span class="text-xs font-bold text-amber-900">Tháng tổng kết thi đua:</span>
-        <input type="month" id="emuMonthInput" onchange="loadEmulationData()" class="border border-amber-300 bg-white rounded-xl px-3 py-1.5 text-sm font-medium" />
+        <div id="excelPreviewBox" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span id="excelPreviewCount" class="text-xs font-bold text-emerald-800">Tìm thấy 0 dòng hợp lệ</span>
+            <button onclick="clearExcelPreview()" class="text-xs text-rose-600 font-semibold">Xóa tệp</button>
+          </div>
+          <div id="excelPreviewList" class="max-h-48 overflow-y-auto bg-white rounded-lg p-2 divide-y divide-slate-100 text-xs"></div>
+          <button onclick="confirmImportExcelRows()" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-sm shadow-sm active:bg-emerald-700">
+            ✅ Xác nhận thêm vào lớp
+          </button>
+        </div>
+
+        <details class="pt-1">
+          <summary class="text-xs font-semibold text-slate-500 cursor-pointer select-none">Hoặc dán văn bản thủ công (mỗi dòng 1 người)</summary>
+          <div class="pt-2 space-y-2">
+            <div id="bulkGuideText" class="text-[11px] text-slate-500 leading-relaxed"></div>
+            <textarea id="bulkNames" rows="4" class="w-full border border-slate-300 rounded-xl p-2.5 text-xs focus:outline-none focus:border-indigo-500"></textarea>
+            <button onclick="addBulkStudents()" class="w-full bg-indigo-600 text-white font-semibold py-2 rounded-xl text-xs active:bg-indigo-700">
+              Lưu danh sách văn bản
+            </button>
+          </div>
+        </details>
       </div>
-      <div class="text-[11px] text-amber-900 bg-white/80 p-2.5 rounded-xl space-y-0.5 border border-amber-200/70">
-        <p class="font-bold">Tiêu chuẩn xếp loại khen thưởng cuối tháng (Điểm gốc: 100đ):</p>
-        <p>• <strong>Từ 110đ trở lên (Cộng ≥ +10đ):</strong> 🏅 Khen thưởng Xuất sắc</p>
-        <p>• <strong>Từ 103đ – 109đ (Cộng +3đ → +9đ):</strong> 🌟 Khen thưởng Tốt</p>
-        <p>• <strong>Từ 100đ – 102đ (0 → +2đ):</strong> 👍 Đạt yêu cầu</p>
-        <p>• <strong>Dưới 100đ (Điểm âm):</strong> ⚠️ Cần cố gắng / Nhắc nhở</p>
+
+      <!-- Modal sửa thông tin chi tiết -->
+      <div id="editStudentModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-md p-5 space-y-3 shadow-xl max-h-[90vh] overflow-y-auto">
+          <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+            <h3 class="font-bold text-slate-800 text-base">Thông tin chi tiết</h3>
+            <button onclick="closeEditStudent()" class="text-slate-400 text-lg font-bold">✕</button>
+          </div>
+          <div class="space-y-2.5 text-sm">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Họ và tên *</label>
+              <input id="editStName" type="text" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div id="fieldEditCode">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Mã sinh viên (MSV)</label>
+              <input id="editStCode" type="text" placeholder="Ví dụ: 225101001" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div id="fieldEditSubClass">
+              <label id="lblEditSubClass" class="block text-xs font-semibold text-slate-600 mb-1">Lớp gốc / Lớp hành chính</label>
+              <input id="editStSubClass" type="text" placeholder="Ví dụ: 2A1 hoặc K17A" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div id="fieldEditDob">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Ngày sinh</label>
+              <input id="editStDob" type="text" placeholder="Ví dụ: 15/09/2018" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div id="fieldEditParent">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tên bố / mẹ</label>
+              <input id="editStParent" type="text" placeholder="Ví dụ: Nguyễn Văn A" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div id="fieldEditPhone">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Số điện thoại (SĐT)</label>
+              <input id="editStPhone" type="tel" placeholder="Ví dụ: 0912345678" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div id="fieldEditEmail">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Email phụ huynh / sinh viên</label>
+              <input id="editStEmail" type="email" placeholder="Ví dụ: phuhuynh@gmail.com" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Ghi chú</label>
+              <input id="editStNote" type="text" placeholder="Ghi chú thêm..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            </div>
+          </div>
+          <div class="flex gap-2 pt-2">
+            <button onclick="closeEditStudent()" class="flex-1 bg-slate-100 text-slate-700 font-semibold py-2.5 rounded-xl text-sm">Hủy</button>
+            <button onclick="saveStudentInfo()" class="flex-1 bg-indigo-600 text-white font-bold py-2.5 rounded-xl text-sm">Lưu thông tin</button>
+          </div>
+        </div>
       </div>
-      <div class="grid grid-cols-2 gap-2">
-        <button onclick="prepareEmulationExcel(true)" class="bg-white border border-amber-500 text-amber-900 font-bold py-2.5 px-3 rounded-xl text-xs shadow-sm active:bg-amber-100">
-          👁️ Xem trước bảng
+
+      <!-- Modal quản lý nhiều ảnh mẫu -->
+      <div id="faceSamplesModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-md p-5 space-y-3.5 shadow-xl">
+          <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+            <div>
+              <h3 id="faceModalStudentName" class="font-bold text-slate-800 text-base">Ảnh mẫu nhận diện</h3>
+              <p id="faceModalCountText" class="text-xs text-emerald-700 font-semibold">Hiện có 0 ảnh mẫu</p>
+            </div>
+            <button onclick="closeFaceSamplesModal()" class="text-slate-400 text-lg font-bold">✕</button>
+          </div>
+
+          <p class="text-xs text-slate-500 leading-relaxed">
+            Bạn có thể chọn <strong>cùng lúc nhiều ảnh</strong> từ thư viện hoặc chụp thêm nhiều lần (góc chính diện, hơi nghiêng, đủ sáng...) để AI nhận diện chuẩn xác nhất và không nhầm với người lạ.
+          </p>
+
+          <button onclick="document.getElementById('faceRegisterInput').click()" class="w-full bg-indigo-600 text-white font-bold py-3 rounded-xl text-sm shadow-sm active:bg-indigo-700 flex items-center justify-center gap-2">
+            📸 Chụp hoặc Chọn thêm ảnh mẫu (tối đa 5 ảnh)
+          </button>
+
+          <button id="btnClearFaceSamples" onclick="clearAllFaceSamples()" class="hidden w-full bg-rose-50 text-rose-600 font-semibold py-2.5 rounded-xl text-xs border border-rose-200 active:bg-rose-100">
+            🗑️ Xóa toàn bộ ảnh mẫu cũ để lấy lại từ đầu
+          </button>
+
+          <button onclick="closeFaceSamplesModal()" class="w-full bg-slate-100 text-slate-700 font-semibold py-2.5 rounded-xl text-sm">
+            Đóng
+          </button>
+        </div>
+      </div>
+
+      <!-- Khu vực Danh sách thành viên & Thanh công cụ Xóa hàng loạt -->
+      <div class="space-y-2.5">
+        <div class="flex justify-between items-center gap-2">
+          <h2 class="text-sm font-semibold text-slate-500 uppercase">Danh sách (<span id="studentCount">0</span>)</h2>
+          <button id="btnToggleSelectMode" onclick="toggleStudentSelectMode()" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 active:bg-rose-100">
+            ☑️ Chọn xóa nhiều
+          </button>
+        </div>
+
+        <!-- Thanh công cụ nổi bật khi bật chế độ Chọn nhiều -->
+        <div id="bulkDeleteToolbar" class="hidden bg-rose-50 border border-rose-200 p-3 rounded-2xl flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button onclick="selectAllStudents(true)" class="text-xs font-bold bg-white border border-slate-300 text-slate-700 px-2.5 py-1.5 rounded-lg">
+              Chọn tất cả
+            </button>
+            <button onclick="selectAllStudents(false)" class="text-xs font-semibold text-slate-500 px-2 py-1.5">
+              Bỏ chọn
+            </button>
+          </div>
+          <button id="btnConfirmBulkDelete" onclick="deleteSelectedStudents()" class="bg-rose-600 text-white font-bold px-3.5 py-1.5 rounded-xl text-xs shadow-sm active:bg-rose-700">
+            🗑️ Xóa đã chọn (0)
+          </button>
+        </div>
+
+        <div id="studentList" class="space-y-2"></div>
+      </div>
+
+      <input type="file" id="faceRegisterInput" accept="image/*" multiple class="hidden" onchange="handleFaceRegister(event)" />
+    </section>
+
+    <!-- MÀN HÌNH 3: ĐIỂM DANH KHUÔN MẶT (TRỰC TIẾP NHƯ FACE ID + CHỤP ẢNH LỚP) -->
+    <section id="viewAttendance" class="hidden space-y-4">
+      <!-- Thanh chuyển đổi 2 chế độ quét -->
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-200 p-1 rounded-2xl text-xs font-bold">
+        <button id="tabScanFaceId" onclick="switchAttendanceScanMode('faceid')" class="py-2.5 px-2 rounded-xl bg-indigo-600 text-white shadow-sm flex items-center justify-center gap-1.5">
+          🤳 Quét trực tiếp (Face ID)
         </button>
-        <button onclick="prepareEmulationExcel(false)" class="bg-amber-600 text-white font-bold py-2.5 px-3 rounded-xl text-xs shadow-sm active:bg-amber-700">
-          📥 Xuất Excel (.xlsx)
+        <button id="tabScanPhoto" onclick="switchAttendanceScanMode('photo')" class="py-2.5 px-2 rounded-xl text-slate-700 flex items-center justify-center gap-1.5">
+          📷 Chụp / Chọn ảnh lớp
         </button>
       </div>
-    </div>
 
-    <div id="emuMonthlyRankingList" class="space-y-2"></div>
-  </div>
-
-  <div id="emuScoreModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl w-full max-w-md p-5 space-y-3 shadow-xl max-h-[90vh] overflow-y-auto">
-      <div class="flex justify-between items-center border-b border-slate-100 pb-2">
-        <div>
-          <h3 id="emuModalTitle" class="font-bold text-slate-800 text-base">Chấm thi đua</h3>
-          <p id="emuModalSubtitle" class="text-xs text-slate-500">Ngày ...</p>
-        </div>
-        <button onclick="closeEmuScoreModal()" class="text-slate-400 text-lg font-bold">✕</button>
-      </div>
-
-      <div>
-        <p class="text-xs font-bold text-emerald-700 mb-1.5">➕ Bấm để CỘNG điểm khen ngợi:</p>
-        <div class="grid grid-cols-2 gap-1.5">
-          <button type="button" onclick="addBehaviorScore(1, 'Đi học đúng giờ')" class="text-left text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-2 rounded-xl font-medium">
-            ⏰ Đúng giờ <strong>(+1)</strong>
-          </button>
-          <button type="button" onclick="addBehaviorScore(2, 'Học tốt / Phát biểu')" class="text-left text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-2 rounded-xl font-medium">
-            🌟 Học tốt/Phát biểu <strong>(+2)</strong>
-          </button>
-          <button type="button" onclick="addBehaviorScore(2, 'Hoàn thành tốt bài')" class="text-left text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-2 rounded-xl font-medium">
-            ✅ Làm bài tốt <strong>(+2)</strong>
-          </button>
-          <button type="button" onclick="addBehaviorScore(2, 'Giúp đỡ bạn / Ngoan')" class="text-left text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-2 rounded-xl font-medium">
-            🤝 Giúp bạn/Ngoan <strong>(+2)</strong>
+      <!-- CHẾ ĐỘ A: QUÉT CAMERA TRỰC TIẾP NHƯ FACE ID -->
+      <div id="panelScanFaceId" class="bg-slate-900 text-white p-4 rounded-2xl shadow-md space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <p class="text-sm font-bold text-emerald-400">🤳 Quét nhận diện trực tiếp</p>
+            <p class="text-[11px] text-slate-300">Đưa khuôn mặt vào khung tròn, hệ thống tự tích có mặt từng người</p>
+          </div>
+          <button id="btnFlipCamera" onclick="flipFaceIdCamera()" class="hidden shrink-0 bg-slate-800 border border-slate-600 text-white px-2.5 py-1.5 rounded-xl text-xs font-semibold active:bg-slate-700">
+            🔄 Đổi cam
           </button>
         </div>
-      </div>
 
-      <div>
-        <p class="text-xs font-bold text-rose-700 mb-1.5">➖ Bấm để TRỪ điểm nhắc nhở:</p>
-        <div class="grid grid-cols-2 gap-1.5">
-          <button type="button" onclick="addBehaviorScore(-1, 'Đi học muộn')" class="text-left text-xs bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 px-2.5 py-2 rounded-xl font-medium">
-            🐢 Đi học muộn <strong>(-1)</strong>
+        <!-- Khung Camera trực tiếp kiểu Face ID -->
+        <div id="faceIdViewport" class="relative w-full aspect-[3/4] max-h-96 mx-auto bg-black rounded-2xl overflow-hidden border-2 border-slate-700 flex items-center justify-center">
+          <video id="faceIdVideo" autoplay muted playsinline class="w-full h-full object-cover"></video>
+          <canvas id="faceIdOverlay" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+
+          <!-- Khung định vị Face ID ở giữa màn hình -->
+          <div id="faceIdRing" class="pointer-events-none w-52 h-64 rounded-[44%] border-4 border-dashed border-indigo-400/80 relative overflow-hidden transition-colors duration-200">
+            <div class="faceid-scanline absolute left-0 right-0 h-0.5 bg-emerald-400 shadow-[0_0_10px_#34d399]"></div>
+          </div>
+
+          <!-- Nhãn kết quả nổi bật ngay trên màn hình camera -->
+          <div id="faceIdStatusPill" class="absolute bottom-3 left-3 right-3 bg-black/75 backdrop-blur-sm text-white text-center py-2 px-3 rounded-xl text-xs font-bold border border-white/10">
+            Bấm "Bật Camera Face ID" bên dưới để bắt đầu quét
+          </div>
+        </div>
+
+        <div class="flex gap-2">
+          <button id="btnStartFaceId" onclick="startFaceIdScanner()" class="flex-1 bg-emerald-500 text-slate-950 font-extrabold py-3 rounded-xl text-sm shadow active:bg-emerald-400">
+            ▶ Bật Camera Face ID
           </button>
-          <button type="button" onclick="addBehaviorScore(-1, 'Làm việc riêng')" class="text-left text-xs bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 px-2.5 py-2 rounded-xl font-medium">
-            📵 Làm việc riêng <strong>(-1)</strong>
-          </button>
-          <button type="button" onclick="addBehaviorScore(-1, 'Nói chuyện riêng')" class="text-left text-xs bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 px-2.5 py-2 rounded-xl font-medium">
-            💬 Nói chuyện riêng <strong>(-1)</strong>
-          </button>
-          <button type="button" onclick="addBehaviorScore(-1, 'Quên bài / Đồ dùng')" class="text-left text-xs bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 px-2.5 py-2 rounded-xl font-medium">
-            🎒 Quên bài/Đồ dùng <strong>(-1)</strong>
+          <button id="btnStopFaceId" onclick="stopFaceIdScanner()" class="hidden flex-1 bg-rose-600 text-white font-bold py-3 rounded-xl text-sm active:bg-rose-700">
+            ⏹ Tạm dừng Camera
           </button>
         </div>
       </div>
 
-      <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-2">
-        <p class="text-[11px] font-bold text-slate-600">Hoặc tự nhập điểm & nội dung khác:</p>
-        <div class="flex gap-1.5">
-          <input id="customEmuPoints" type="number" placeholder="+3 hoặc -2" class="w-24 border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-xs" />
-          <input id="customEmuReason" type="text" placeholder="Lý do cộng/trừ điểm..." class="flex-1 border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-xs" />
-          <button type="button" onclick="addCustomBehaviorScore()" class="bg-indigo-600 text-white font-bold px-3 py-1.5 rounded-lg text-xs">Lưu</button>
+      <!-- CHẾ ĐỘ B: CHỤP ẢNH CẢ LỚP / CHỌN ẢNH TỪ THƯ VIỆN -->
+      <div id="panelScanPhoto" class="hidden space-y-3">
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 text-center space-y-3">
+          <p class="text-sm text-slate-600">Chụp ảnh cả lớp hoặc chọn ảnh từ thư viện (Người lạ sẽ báo đỏ và không tích nhầm):</p>
+          <label class="block w-full bg-indigo-600 text-white font-bold py-3.5 px-4 rounded-2xl cursor-pointer active:bg-indigo-700 shadow-sm">
+            📷 Chụp / Chọn ảnh lớp học
+            <input type="file" id="attendancePhotoInput" accept="image/*" class="hidden" onchange="processAttendancePhoto(event)" />
+          </label>
+          <p class="text-xs text-slate-400">Mẹo: Lớp đông 40+ bạn nên chụp 2–3 góc gần nhau, hệ thống tự cộng dồn người có mặt.</p>
+        </div>
+
+        <div id="canvasWrapper" class="hidden relative bg-black rounded-2xl overflow-hidden shadow">
+          <canvas id="resultCanvas" class="w-full h-auto block"></canvas>
+        </div>
+
+        <div id="scanStatus" class="hidden text-center text-sm font-medium text-indigo-600 py-2"></div>
+      </div>
+
+      <!-- Bảng kết quả điểm danh trực tiếp dùng chung cho cả 2 chế độ -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+        <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+          <span class="font-bold text-slate-800">Kết quả điểm danh hôm nay</span>
+          <span id="presentSummary" class="text-xs font-bold bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full">0/0 có mặt</span>
+        </div>
+        <p class="text-xs text-slate-400">Chạm vào tên để bổ sung/đổi trạng thái thủ công nếu cần:</p>
+        <div id="attendanceChecklist" class="divide-y divide-slate-100 max-h-80 overflow-y-auto"></div>
+        <button onclick="saveAttendance()" class="w-full bg-emerald-600 text-white font-bold py-3.5 rounded-2xl shadow active:bg-emerald-700 text-base">
+          ✅ Lưu điểm danh lên hệ thống
+        </button>
+      </div>
+    </section>
+
+    <!-- MÀN HÌNH 4: LỊCH SỬ ĐIỂM DANH, XEM TRƯỚC & XUẤT EXCEL -->
+    <section id="viewHistory" class="hidden space-y-3">
+      <div class="bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200 space-y-3">
+        <div id="monthPickerRow" class="flex items-center justify-between">
+          <span class="text-sm font-bold text-emerald-900">Chọn tháng xuất Excel:</span>
+          <input type="month" id="exportMonthInput" class="border border-emerald-300 bg-white rounded-xl px-3 py-1.5 text-sm font-medium text-slate-800" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="prepareExcelExport(true)" class="bg-white border border-emerald-500 text-emerald-800 font-bold py-3 px-3 rounded-xl text-xs shadow-sm active:bg-emerald-100 flex items-center justify-center gap-1.5">
+            👁️ Xem trước bảng Excel
+          </button>
+          <button onclick="prepareExcelExport(false)" class="bg-emerald-600 text-white font-bold py-3 px-3 rounded-xl text-xs shadow-sm active:bg-emerald-700 flex items-center justify-center gap-1.5">
+            📥 Xuất file (.xlsx)
+          </button>
+        </div>
+        <p id="excelExportNote" class="text-[11px] text-emerald-800 leading-tight"></p>
+      </div>
+
+      <div class="bg-white p-3.5 rounded-2xl border border-slate-100 flex items-center justify-between">
+        <span class="text-sm font-semibold text-slate-700">Xem nhanh theo ngày:</span>
+        <input type="date" id="historyDateInput" onchange="loadHistory()" class="border border-slate-300 rounded-xl px-3 py-1.5 text-sm" />
+      </div>
+      <div id="historyList" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2"></div>
+    </section>
+
+    <!-- MÀN HÌNH 5: ĐÁNH GIÁ HỌC SINH & GỬI EMAIL PHỤ HUYNH (GVCN) -->
+    <section id="viewEvaluation" class="hidden space-y-3">
+      <div class="bg-indigo-50 p-3.5 rounded-2xl border border-indigo-100 text-xs text-indigo-900 space-y-1">
+        <p class="font-bold">✉️ Gửi nhận xét trực tiếp tới Email phụ huynh</p>
+        <p class="text-indigo-700">Chạm vào từng học sinh bên dưới để soạn nhận xét. Ứng dụng sẽ tự mở Gmail/Mail trên máy với đầy đủ địa chỉ, tiêu đề và nội dung sẵn sàng gửi.</p>
+      </div>
+      <div id="evaluationStudentList" class="space-y-2"></div>
+
+      <div id="evalComposeModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-md p-5 space-y-3 shadow-xl max-h-[90vh] overflow-y-auto">
+          <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+            <div>
+              <h3 id="evalStudentTitle" class="font-bold text-slate-800 text-base">Nhận xét học sinh</h3>
+              <p id="evalParentInfo" class="text-xs text-slate-500">...</p>
+            </div>
+            <button onclick="closeEvalModal()" class="text-slate-400 text-lg font-bold">✕</button>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Email phụ huynh nhận thư *</label>
+            <input id="evalEmailInput" type="email" placeholder="Nhập email phụ huynh..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Chọn nhanh mẫu nhận xét (bấm để chèn):</label>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="appendEvalPreset('Hôm nay con đi học đúng giờ, ngoan và hăng hái phát biểu xây dựng bài.')" class="text-[11px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-lg active:bg-emerald-100">
+                🌟 Hăng hái phát biểu
+              </button>
+              <button type="button" onclick="appendEvalPreset('Con hoàn thành tốt các bài tập trên lớp, chữ viết sạch sẽ, tiến bộ.')" class="text-[11px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-lg active:bg-emerald-100">
+                ✅ Hoàn thành tốt bài
+              </button>
+              <button type="button" onclick="appendEvalPreset('Con hòa đồng, lễ phép với thầy cô và tích cực tham gia hoạt động tập thể.')" class="text-[11px] bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-1 rounded-lg active:bg-indigo-100">
+                🤝 Ngoan, lễ phép
+              </button>
+              <button type="button" onclick="appendEvalPreset('Trong giờ học con còn hơi mất tập trung, gia đình nhắc nhở thêm giúp thầy/cô nhé.')" class="text-[11px] bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-1 rounded-lg active:bg-amber-100">
+                ⚠️ Nhắc tập trung
+              </button>
+              <button type="button" onclick="appendEvalPreset('Con cần ôn lại bài cũ ở nhà và chuẩn bị đầy đủ đồ dùng học tập cho buổi học sau.')" class="text-[11px] bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-1 rounded-lg active:bg-amber-100">
+                📚 Nhắc chuẩn bị bài
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nội dung đánh giá gửi phụ huynh *</label>
+            <textarea id="evalTextInput" rows="4" placeholder="Nhập nội dung nhận xét tình hình học tập, rèn luyện của em..." class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:outline-none focus:border-indigo-500"></textarea>
+          </div>
+
+          <div class="flex gap-2 pt-1">
+            <button onclick="closeEvalModal()" class="px-4 bg-slate-100 text-slate-700 font-semibold py-2.5 rounded-xl text-sm">Đóng</button>
+            <button onclick="saveAndSendEvaluationEmail()" class="flex-1 bg-indigo-600 text-white font-bold py-2.5 rounded-xl text-sm shadow-sm active:bg-indigo-700">
+              📤 Lưu & Mở Email gửi ngay
+            </button>
+          </div>
         </div>
       </div>
+    </section>
 
-      <div>
-        <p class="text-xs font-bold text-slate-700 mb-1">Chi tiết điểm trong ngày này:</p>
-        <div id="emuStudentDayLogs" class="divide-y divide-slate-100 max-h-36 overflow-y-auto bg-slate-50 rounded-xl px-3 py-1 text-xs"></div>
+    <!-- MÀN HÌNH 6: THI ĐUA HẰNG NGÀY & KHEN THƯỞNG CUỐI THÁNG (GVCN) -->
+    <section id="viewEmulation" class="hidden space-y-3">
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-200 p-1 rounded-xl text-xs font-bold">
+        <button id="tabEmuDaily" onclick="switchEmulationTab('daily')" class="py-2 rounded-lg bg-indigo-600 text-white shadow-sm">
+          ⚡ Cộng/Trừ trong ngày
+        </button>
+        <button id="tabEmuMonthly" onclick="switchEmulationTab('monthly')" class="py-2 rounded-lg text-slate-700">
+          🏅 Khen thưởng cuối tháng
+        </button>
       </div>
 
-      <button onclick="closeEmuScoreModal()" class="w-full bg-slate-200 text-slate-800 font-bold py-2.5 rounded-xl text-sm">Xong</button>
-    </div>
-  </div>
-</section>
-
-<!-- HỘP THOẠI XEM TRƯỚC BẢNG EXCEL TRƯỚC KHI TẢI FILE -->
-<div id="excelOutputPreviewModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3">
-  <div class="bg-white rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
-    <div class="px-4 py-3 bg-emerald-700 text-white flex items-center justify-between gap-2 shrink-0">
-      <div class="min-w-0">
-        <h3 id="previewExcelTitle" class="font-bold text-sm truncate">Xem trước bảng điểm danh</h3>
-        <p id="previewExcelFileName" class="text-[11px] text-emerald-100 truncate">...</p>
+      <div id="emuDailyPanel" class="space-y-3">
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-100 flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-700">Ngày chấm thi đua:</span>
+          <input type="date" id="emuDateInput" onchange="loadEmulationData()" class="border border-slate-300 rounded-xl px-3 py-1.5 text-sm font-medium" />
+        </div>
+        <div id="emuDailyStudentList" class="space-y-2"></div>
       </div>
-      <button onclick="closeExcelOutputPreview()" class="p-1.5 rounded-lg bg-emerald-800 text-white font-bold text-sm">✕</button>
+
+      <div id="emuMonthlyPanel" class="hidden space-y-3">
+        <div class="bg-amber-50 p-4 rounded-2xl border border-amber-200 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-amber-900">Tháng tổng kết thi đua:</span>
+            <input type="month" id="emuMonthInput" onchange="loadEmulationData()" class="border border-amber-300 bg-white rounded-xl px-3 py-1.5 text-sm font-medium" />
+          </div>
+          <div class="text-[11px] text-amber-900 bg-white/80 p-2.5 rounded-xl space-y-0.5 border border-amber-200/70">
+            <p class="font-bold">Tiêu chuẩn xếp loại khen thưởng cuối tháng (Điểm gốc: 100đ):</p>
+            <p>• <strong>Từ 110đ trở lên (Cộng ≥ +10đ):</strong> 🏅 Khen thưởng Xuất sắc</p>
+            <p>• <strong>Từ 103đ – 109đ (Cộng +3đ → +9đ):</strong> 🌟 Khen thưởng Tốt</p>
+            <p>• <strong>Từ 100đ – 102đ (0 → +2đ):</strong> 👍 Đạt yêu cầu</p>
+            <p>• <strong>Dưới 100đ (Điểm âm):</strong> ⚠️ Cần cố gắng / Nhắc nhở</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="prepareEmulationExcel(true)" class="bg-white border border-amber-500 text-amber-900 font-bold py-2.5 px-3 rounded-xl text-xs shadow-sm active:bg-amber-100">
+              👁️ Xem trước bảng
+            </button>
+            <button onclick="prepareEmulationExcel(false)" class="bg-amber-600 text-white font-bold py-2.5 px-3 rounded-xl text-xs shadow-sm active:bg-amber-700">
+              📥 Xuất Excel (.xlsx)
+            </button>
+          </div>
+        </div>
+
+        <div id="emuMonthlyRankingList" class="space-y-2"></div>
+      </div>
+
+      <div id="emuScoreModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-md p-5 space-y-3 shadow-xl max-h-[90vh] overflow-y-auto">
+          <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+            <div>
+              <h3 id="emuModalTitle" class="font-bold text-slate-800 text-base">Chấm thi đua</h3>
+              <p id="emuModalSubtitle" class="text-xs text-slate-500">Ngày ...</p>
+            </div>
+            <button onclick="closeEmuScoreModal()" class="text-slate-400 text-lg font-bold">✕</button>
+          </div>
+
+          <div>
+            <p class="text-xs font-bold text-emerald-700 mb-1.5">➕ Bấm để CỘNG điểm khen ngợi:</p>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" onclick="addBehaviorScore(1, 'Đi học đúng giờ')" class="text-left text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-2 rounded-xl font-medium">
+                ⏰ Đúng giờ <strong>(+1)</strong>
+              </button>
+              <button type="button" onclick="addBehaviorScore(2, 'Học tốt / Phát biểu')" class="text-left text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-2 rounded-xl font-medium">
+                🌟 Học tốt/Phát biểu <strong>(+2)</strong>
+              </button>
+              <button type="button" onclick="addBehaviorScore(2, 'Hoàn thành tốt bài')" class="text-left text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-2 rounded-xl font-medium">
+                ✅ Làm bài tốt <strong>(+2)</strong>
+              </button>
+              <button type="button" onclick="addBehaviorScore(2, 'Giúp đỡ bạn / Ngoan')" class="text-left text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-2 rounded-xl font-medium">
+                🤝 Giúp bạn/Ngoan <strong>(+2)</strong>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <p class="text-xs font-bold text-rose-700 mb-1.5">➖ Bấm để TRỪ điểm nhắc nhở:</p>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" onclick="addBehaviorScore(-1, 'Đi học muộn')" class="text-left text-xs bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 px-2.5 py-2 rounded-xl font-medium">
+                🐢 Đi học muộn <strong>(-1)</strong>
+              </button>
+              <button type="button" onclick="addBehaviorScore(-1, 'Làm việc riêng')" class="text-left text-xs bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 px-2.5 py-2 rounded-xl font-medium">
+                📵 Làm việc riêng <strong>(-1)</strong>
+              </button>
+              <button type="button" onclick="addBehaviorScore(-1, 'Nói chuyện riêng')" class="text-left text-xs bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 px-2.5 py-2 rounded-xl font-medium">
+                💬 Nói chuyện riêng <strong>(-1)</strong>
+              </button>
+              <button type="button" onclick="addBehaviorScore(-1, 'Quên bài / Đồ dùng')" class="text-left text-xs bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 px-2.5 py-2 rounded-xl font-medium">
+                🎒 Quên bài/Đồ dùng <strong>(-1)</strong>
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-2">
+            <p class="text-[11px] font-bold text-slate-600">Hoặc tự nhập điểm & nội dung khác:</p>
+            <div class="flex gap-1.5">
+              <input id="customEmuPoints" type="number" placeholder="+3 hoặc -2" class="w-24 border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-xs" />
+              <input id="customEmuReason" type="text" placeholder="Lý do cộng/trừ điểm..." class="flex-1 border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-xs" />
+              <button type="button" onclick="addCustomBehaviorScore()" class="bg-indigo-600 text-white font-bold px-3 py-1.5 rounded-lg text-xs">Lưu</button>
+            </div>
+          </div>
+
+          <div>
+            <p class="text-xs font-bold text-slate-700 mb-1">Chi tiết điểm trong ngày này:</p>
+            <div id="emuStudentDayLogs" class="divide-y divide-slate-100 max-h-36 overflow-y-auto bg-slate-50 rounded-xl px-3 py-1 text-xs"></div>
+          </div>
+
+          <button onclick="closeEmuScoreModal()" class="w-full bg-slate-200 text-slate-800 font-bold py-2.5 rounded-xl text-sm">Xong</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- HỘP THOẠI XEM TRƯỚC BẢNG EXCEL TRƯỚC KHI TẢI FILE -->
+    <div id="excelOutputPreviewModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3">
+      <div class="bg-white rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+        <div class="px-4 py-3 bg-emerald-700 text-white flex items-center justify-between gap-2 shrink-0">
+          <div class="min-w-0">
+            <h3 id="previewExcelTitle" class="font-bold text-sm truncate">Xem trước bảng điểm danh</h3>
+            <p id="previewExcelFileName" class="text-[11px] text-emerald-100 truncate">...</p>
+          </div>
+          <button onclick="closeExcelOutputPreview()" class="p-1.5 rounded-lg bg-emerald-800 text-white font-bold text-sm">✕</button>
+        </div>
+
+        <div class="flex-1 overflow-auto p-3 bg-slate-50">
+          <div id="previewExcelTableWrap" class="inline-block min-w-full bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden"></div>
+        </div>
+
+        <div class="p-3 bg-white border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
+          <button onclick="closeExcelOutputPreview()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-xs">
+            Đóng lại
+          </button>
+          <button onclick="downloadPreparedWorkbook()" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 text-white font-bold text-sm shadow-sm active:bg-emerald-700 flex items-center justify-center gap-2">
+            📥 Xác nhận & Tải file Excel (.xlsx)
+          </button>
+        </div>
+      </div>
     </div>
 
-    <div class="flex-1 overflow-auto p-3 bg-slate-50">
-      <div id="previewExcelTableWrap" class="inline-block min-w-full bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden"></div>
-    </div>
+  </main>
 
-    <div class="p-3 bg-white border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
-      <button onclick="closeExcelOutputPreview()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-xs">
-        Đóng lại
-      </button>
-      <button onclick="downloadPreparedWorkbook()" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 text-white font-bold text-sm shadow-sm active:bg-emerald-700 flex items-center justify-center gap-2">
-        📥 Xác nhận & Tải file Excel (.xlsx)
-      </button>
-    </div>
-  </div>
-</div>
+  <script>
+    const SUPABASE_URL = 'https://fwdqtyxasairwssddcop.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_7q_LU5zUq2CUwy8sW-cIsw_wUMAFkH-';
+    const ADMIN_EMAIL = 'khai010504@gmail.com';
+    const NTFY_ADMIN_TOPIC = 'diemdanh-khai010504-admin';
+
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let currentUser = null;
+    let isSignUpMode = false;
+    let selectedNewType = 'gvcn';
+    let filterClassType = 'all';
+    let adminFilterType = 'all';
+    let allClassesCache = [];
+    let adminUsersCache = [];
+    let adminAllClassesCache = [];
+    let currentClass = null;
+    let students = [];
+    let presentSet = new Set();
+    let isSelectMode = false;
+    let selectedStudentIds = new Set();
+    let registeringStudentId = null;
+    let editingStudentId = null;
+    let evaluatingStudentId = null;
+    let emulatingStudentId = null;
+    let monthBehaviorLogs = [];
+    let parsedExcelRows = [];
+    let pendingWorkbook = null;
+    let pendingFileName = '';
+    let modelsLoaded = false;
+    let realtimeSubscribed = false;
+
+    // Biến điều khiển Camera trực tiếp Face ID
+    let faceIdStream = null;
+    let faceIdTimer = null;
+    let faceIdBusy = false;
+    let faceIdFacingMode = 'user';
+    let cachedFaceIdMatcher = null;
+
+    const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
+
+    const TYPE_META = {
+      gvcn: {
+        badge: '🏫 GVCN',
+        badgeClass: 'bg-indigo-100 text-indigo-700',
+        placeholder: 'Tên lớp (VD: Lớp 2A1)...',
+        helper: 'Dành cho Giáo viên chủ nhiệm: quản lý điểm danh theo tháng, chấm điểm thi đua cộng/trừ hằng ngày, xếp hạng khen thưởng cuối tháng và gửi Email phụ huynh.'
+      },
+      clb: {
+        badge: '🎨 CLB',
+        badgeClass: 'bg-amber-100 text-amber-800',
+        placeholder: 'Tên CLB (VD: CLB Piano, CLB Nhảy)...',
+        helper: 'Dành cho Câu lạc bộ nhiều lớp ghép: tự động lọc Họ tên, Ngày sinh, Lớp và xuất Excel theo từng buổi B1, B2, B3 kèm ngày.'
+      },
+      uni: {
+        badge: '🎓 Đại học',
+        badgeClass: 'bg-purple-100 text-purple-800',
+        placeholder: 'Tên học phần (VD: Môn Chuyển soạn)...',
+        helper: 'Dành cho Giảng viên Đại học: quản lý Mã sinh viên, Lớp hành chính (K17A, K17B) và xuất Excel theo từng buổi B1, B2, B3 kèm ngày.'
+      }
+    };
+
+    function isAdminUser() {
+      return currentUser && currentUser.email && currentUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+    }
+
+    function playFaceIdBeep() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.15);
+      } catch (e) {}
+    }
+
+    // =========================================================
+    // GỬI THÔNG BÁO ĐẨY TỨC THÌ VỀ IPHONE QUA NTFY
+    // =========================================================
+    async function notifyAdminPhone(userEmail, actionLabel, forceSend = false) {
+      if (!userEmail || userEmail.toLowerCase() === ADMIN_EMAIL.toLowerCase()) return;
+
+      const cooldownKey = `ntfy_sent_${userEmail.toLowerCase()}`;
+      const lastSent = parseInt(localStorage.getItem(cooldownKey) || '0', 10);
+      const now = Date.now();
+      if (!forceSend && now - lastSent < 5 * 60 * 1000) return;
+
+      localStorage.setItem(cooldownKey, String(now));
+
+      const timeStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+      const title = `App Diem Danh: ${actionLabel}`;
+      const message = `Tai khoan: ${userEmail}\nLuc: ${timeStr} - Dang cho ban phe duyet!\nBam vao day de mo app va duyet ngay.`;
+
+      try {
+        await fetch(`https://ntfy.sh/${NTFY_ADMIN_TOPIC}`, {
+          method: 'POST',
+          headers: {
+            'Title': title,
+            'Priority': 'high',
+            'Tags': 'bell,mortar_board',
+            'Click': window.location.origin
+          },
+          body: message
+        });
+      } catch (e) {
+        console.warn('Không gửi được thông báo ntfy:', e);
+      }
+    }
+
+    async function sendTestNotificationToAdmin() {
+      await notifyAdminPhone('test-giaovien@gmail.com', 'Thu chuong thong bao', true);
+      alert('🔔 Đã gửi thông báo thử nghiệm tới kênh "' + NTFY_ADMIN_TOPIC + '" trên app ntfy của bạn!');
+    }
+
+    function subscribeAdminRealtimeNotifications() {
+      if (!isAdminUser() || realtimeSubscribed) return;
+      realtimeSubscribed = true;
+
+      db.channel('admin-user-profiles-watch')
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'user_profiles' }, payload => {
+          const newEmail = payload.new?.email || 'Người dùng mới';
+          document.getElementById('adminLiveToastText').textContent = `🔔 ${newEmail} vừa đăng ký chờ duyệt!`;
+          document.getElementById('adminLiveToast').classList.remove('hidden');
+          refreshPendingBadge();
+        })
+        .subscribe();
+    }
+
+    function hideAdminToast() {
+      document.getElementById('adminLiveToast').classList.add('hidden');
+    }
+
+    function parseStudentDescriptors(raw) {
+      if (!raw || !Array.isArray(raw) || raw.length === 0) return [];
+      if (typeof raw[0] === 'number') return [raw];
+      if (Array.isArray(raw[0])) return raw.filter(arr => Array.isArray(arr) && arr.length === 128);
+      return [];
+    }
+
+    async function initAI() {
+      const badge = document.getElementById('modelBadge');
+      try {
+        await Promise.all([
+          faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL),
+          faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+          faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+        ]);
+        modelsLoaded = true;
+        badge.textContent = 'AI Sẵn sàng';
+        badge.className = 'text-xs bg-emerald-400 text-slate-900 font-semibold px-2.5 py-1 rounded-full';
+      } catch (err) {
+        console.error(err);
+        badge.textContent = 'Lỗi tải AI';
+        badge.className = 'text-xs bg-rose-500 text-white font-semibold px-2.5 py-1 rounded-full';
+      }
+    }
+
+    function setupExcelDragAndDrop() {
+      const zone = document.getElementById('excelDropZone');
+      if (!zone) return;
+
+      ['dragenter', 'dragover'].forEach(evtName => {
+        zone.addEventListener(evtName, e => {
+          e.preventDefault();
+          e.stopPropagation();
+          zone.classList.add('border-indigo-600', 'bg-indigo-100/80');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(evtName => {
+        zone.addEventListener(evtName, e => {
+          e.preventDefault();
+          e.stopPropagation();
+          zone.classList.remove('border-indigo-600', 'bg-indigo-100/80');
+        });
+      });
+
+      zone.addEventListener('drop', e => {
+        const files = e.dataTransfer?.files;
+        if (files && files.length > 0) {
+          processImportedExcelFile(files[0]);
+        }
+      });
+    }
+
+    function showSection(sectionId) {
+      if (sectionId !== 'viewAttendance') {
+        stopFaceIdScanner();
+      }
+      ['viewAuth', 'viewPendingApproval', 'viewAdminPanel', 'viewClasses', 'viewStudents', 'viewAttendance', 'viewHistory', 'viewEvaluation', 'viewEmulation'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(sectionId).classList.remove('hidden');
+    }
+
+    function toggleAuthMode() {
+      isSignUpMode = !isSignUpMode;
+      document.getElementById('authTitle').textContent = isSignUpMode ? 'Tạo tài khoản giáo viên mới' : 'Đăng nhập tài khoản';
+      document.getElementById('btnAuthSubmit').textContent = isSignUpMode ? 'Đăng ký & Gửi yêu cầu duyệt' : 'Đăng nhập';
+      document.getElementById('btnToggleAuth').textContent = isSignUpMode
+        ? 'Đã có tài khoản? Quay lại Đăng nhập'
+        : 'Chưa có tài khoản? Bấm vào đây để Đăng ký mới';
+    }
+
+    async function handleAuthSubmit() {
+      const email = document.getElementById('authEmail').value.trim().toLowerCase();
+      const password = document.getElementById('authPassword').value.trim();
+      if (!email || password.length < 6) {
+        return alert('Vui lòng nhập đúng Email và mật khẩu tối thiểu 6 ký tự!');
+      }
+
+      const btn = document.getElementById('btnAuthSubmit');
+      btn.disabled = true;
+      btn.textContent = 'Đang xử lý...';
+
+      try {
+        if (isSignUpMode) {
+          const { data, error } = await db.auth.signUp({ email, password });
+          if (error) throw error;
+          if (data.user) {
+            await ensureUserProfile(data.user, true);
+          }
+          await notifyAdminPhone(email, 'Dang ky tai khoan moi', true);
+
+          if (data.session) {
+            await onUserLoggedIn(data.user, true);
+          } else {
+            alert('✅ Đăng ký thành công! Hệ thống đã gửi thông báo tới Quản trị viên. Hãy bấm Đăng nhập để kiểm tra.');
+            toggleAuthMode();
+          }
+        } else {
+          const { data, error } = await db.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          await onUserLoggedIn(data.user, false);
+        }
+      } catch (err) {
+        alert('Lỗi: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = isSignUpMode ? 'Đăng ký & Gửi yêu cầu duyệt' : 'Đăng nhập';
+      }
+    }
+
+    async function ensureUserProfile(user, isNewSignUp = false) {
+      const isAdm = user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+      const { data: existing } = await db.from('user_profiles').select('*').eq('user_id', user.id).maybeSingle();
+      if (!existing) {
+        await db.from('user_profiles').insert([{
+          user_id: user.id,
+          email: user.email,
+          is_approved: isAdm
+        }]);
+        if (!isAdm) {
+          await notifyAdminPhone(user.email, isNewSignUp ? 'Dang ky tai khoan moi' : 'Tai khoan moi cho duyet', true);
+        }
+        return isAdm;
+      }
+      return isAdm || existing.is_approved === true;
+    }
+
+    async function onUserLoggedIn(user, isNewSignUp = false) {
+      currentUser = user;
+      document.getElementById('btnLogout').classList.remove('hidden');
+
+      const approved = await ensureUserProfile(user, isNewSignUp);
+      if (!approved) {
+        await notifyAdminPhone(user.email, 'Dang nhap cho phe duyet', false);
+        document.getElementById('pendingEmailText').textContent = user.email;
+        document.getElementById('btnBack').classList.add('hidden');
+        document.getElementById('headerTitle').textContent = 'Chờ Phê Duyệt';
+        showSection('viewPendingApproval');
+        return;
+      }
+
+      document.getElementById('userEmailLabel').textContent = user.email;
+      document.getElementById('btnAdminPanel').classList.toggle('hidden', !isAdminUser());
+      if (isAdminUser()) {
+        refreshPendingBadge();
+        subscribeAdminRealtimeNotifications();
+      }
+      goHome();
+    }
+
+    async function recheckApprovalStatus() {
+      if (!currentUser) return;
+      const approved = await ensureUserProfile(currentUser, false);
+      if (approved) {
+        alert('✅ Tài khoản của bạn đã được phê duyệt!');
+        onUserLoggedIn(currentUser, false);
+      } else {
+        await notifyAdminPhone(currentUser.email, 'Nhac phe duyet tai khoan', true);
+        alert('🔔 Đã gửi thông báo nhắc Quản trị viên duyệt tài khoản của bạn. Vui lòng thử lại sau ít phút!');
+      }
+    }
+
+    async function handleLogout() {
+      stopFaceIdScanner();
+      await db.auth.signOut();
+      currentUser = null;
+      currentClass = null;
+      document.getElementById('btnLogout').classList.add('hidden');
+      document.getElementById('btnBack').classList.add('hidden');
+      document.getElementById('headerTitle').textContent = 'Điểm Danh Lớp Học';
+      showSection('viewAuth');
+    }
+
+    async function checkSession() {
+      const { data: { session } } = await db.auth.getSession();
+      if (session && session.user) {
+        await onUserLoggedIn(session.user, false);
+      } else {
+        showSection('viewAuth');
+      }
+    }
+
+    // =========================================================
+    // BẢNG ĐIỀU KHIỂN QUẢN TRỊ VIÊN
+    // =========================================================
+    async function refreshPendingBadge() {
+      if (!isAdminUser()) return;
+      const { data } = await db.from('user_profiles').select('user_id, is_approved');
+      const pendingCount = (data || []).filter(u => !u.is_approved).length;
+      document.getElementById('pendingBadgeCount').textContent = pendingCount;
+    }
+
+    async function openAdminDashboard() {
+      if (!isAdminUser()) return;
+      hideAdminToast();
+      document.getElementById('headerTitle').textContent = 'Quản Trị Hệ Thống';
+      document.getElementById('btnBack').classList.remove('hidden');
+      showSection('viewAdminPanel');
+      await loadAdminDashboard();
+    }
+
+    function setAdminFilterType(type) {
+      adminFilterType = type;
+      const mapBtn = { all: 'admFltAll', gvcn: 'admFltGvcn', clb: 'admFltClb', uni: 'admFltUni' };
+      Object.entries(mapBtn).forEach(([k, id]) => {
+        document.getElementById(id).className = k === type
+          ? 'px-2.5 py-1 rounded-lg bg-indigo-600 text-white'
+          : 'px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600';
+      });
+      renderAdminGroupedDashboard();
+    }
+
+    async function loadAdminDashboard() {
+      const [{ data: profiles }, { data: classesData }] = await Promise.all([
+        db.from('user_profiles').select('*').order('created_at', { ascending: false }),
+        db.from('classes').select('*').order('created_at', { ascending: false })
+      ]);
+
+      adminUsersCache = profiles || [];
+      adminAllClassesCache = classesData || [];
+
+      const pendingCount = adminUsersCache.filter(u => !u.is_approved).length;
+      document.getElementById('statTotalUsers').textContent = adminUsersCache.length;
+      document.getElementById('statPendingUsers').textContent = pendingCount;
+      document.getElementById('statTotalClasses').textContent = adminAllClassesCache.length;
+      document.getElementById('pendingBadgeCount').textContent = pendingCount;
+
+      renderAdminGroupedDashboard();
+    }
+
+    function renderAdminGroupedDashboard() {
+      const container = document.getElementById('adminGroupedContainer');
+      if (adminUsersCache.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 py-6 text-center">Chưa có tài khoản nào đăng ký.</p>`;
+        return;
+      }
+
+      const sortedUsers = [...adminUsersCache].sort((a, b) => {
+        if (a.is_approved !== b.is_approved) return a.is_approved ? 1 : -1;
+        if (a.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) return -1;
+        if (b.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) return 1;
+        return 0;
+      });
+
+      container.innerHTML = sortedUsers.map(u => {
+        const isSelf = u.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+        let userClasses = adminAllClassesCache.filter(c => c.user_id === u.user_id);
+        if (adminFilterType !== 'all') {
+          userClasses = userClasses.filter(c => (c.class_type || 'gvcn') === adminFilterType);
+        }
+
+        const classesHtml = userClasses.length === 0
+          ? `<p class="text-[11px] text-slate-400 italic py-1.5">Chưa có lớp học nào trong mục này</p>`
+          : userClasses.map(c => {
+              const cType = c.class_type || 'gvcn';
+              const meta = TYPE_META[cType] || TYPE_META.gvcn;
+              const safeClassObj = { ...c, _ownerEmail: u.email };
+              return `
+                <div onclick='openClass(${JSON.stringify(safeClassObj).replace(/'/g, "&#39;")})' class="p-2.5 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200/80 flex items-center justify-between gap-2 cursor-pointer transition">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full ${meta.badgeClass}">${meta.badge}</span>
+                    <span class="text-xs font-bold text-slate-800 truncate">${c.name}</span>
+                  </div>
+                  <span class="shrink-0 text-[11px] font-bold text-indigo-600">Mở lớp →</span>
+                </div>
+              `;
+            }).join('');
+
+        return `
+          <div class="bg-white p-4 rounded-2xl shadow-sm border ${!u.is_approved ? 'border-amber-300 ring-1 ring-amber-200' : 'border-slate-100'} space-y-3">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-sm">${isSelf ? '👑' : (u.is_approved ? '👤' : '⏳')}</span>
+                  <p class="text-xs font-extrabold text-slate-800 truncate">${u.email}</p>
+                </div>
+                <p class="text-[11px] mt-0.5 font-semibold ${isSelf ? 'text-indigo-600' : (u.is_approved ? 'text-emerald-600' : 'text-amber-600')}">
+                  ${isSelf ? 'Quản trị viên hệ thống' : (u.is_approved ? `Đã cấp quyền • ${userClasses.length} lớp` : 'Đang chờ bạn phê duyệt')}
+                </p>
+              </div>
+              ${isSelf ? '' : `
+                <button onclick="toggleUserApproval('${u.user_id}', ${!u.is_approved})" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold ${u.is_approved ? 'bg-rose-50 text-rose-600 border border-rose-200' : 'bg-emerald-600 text-white shadow-sm'}">
+                  ${u.is_approved ? '🚫 Khóa quyền' : '✅ Duyệt ngay'}
+                </button>
+              `}
+            </div>
+
+            <div class="space-y-1.5">
+              ${classesHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function toggleUserApproval(targetUserId, approveState) {
+      const { error } = await db
+        .from('user_profiles')
+        .update({ is_approved: approveState })
+        .eq('user_id', targetUserId);
+
+      if (error) return alert('Lỗi cập nhật quyền: ' + error.message);
+      await loadAdminDashboard();
+    }
+
+    function selectNewClassType(type) {
+      selectedNewType = type;
+      ['gvcn', 'clb', 'uni'].forEach(t => {
+        const btn = document.getElementById('tabType' + t.charAt(0).toUpperCase() + t.slice(1));
+        if (t === type) {
+          btn.className = 'py-2 px-1 rounded-lg bg-indigo-600 text-white shadow-sm transition';
+        } else {
+          btn.className = 'py-2 px-1 rounded-lg text-slate-600 transition';
+        }
+      });
+      document.getElementById('inputClassName').placeholder = TYPE_META[type].placeholder;
+      document.getElementById('typeHelperText').textContent = TYPE_META[type].helper;
+    }
+
+    function setFilterType(type) {
+      filterClassType = type;
+      const mapBtn = { all: 'fltAll', gvcn: 'fltGvcn', clb: 'fltClb', uni: 'fltUni' };
+      Object.entries(mapBtn).forEach(([k, id]) => {
+        document.getElementById(id).className = k === type
+          ? 'px-2 py-0.5 rounded-md bg-indigo-600 text-white'
+          : 'px-2 py-0.5 rounded-md bg-slate-200 text-slate-600';
+      });
+      renderClassList();
+    }
+
+    function goHome() {
+      stopFaceIdScanner();
+      if (!document.getElementById('viewAttendance').classList.contains('hidden') ||
+          !document.getElementById('viewHistory').classList.contains('hidden') ||
+          !document.getElementById('viewEvaluation').classList.contains('hidden') ||
+          !document.getElementById('viewEmulation').classList.contains('hidden')) {
+        openClass(currentClass);
+        return;
+      }
+      if (currentClass && currentClass._ownerEmail && currentClass._ownerEmail.toLowerCase() !== currentUser.email.toLowerCase()) {
+        currentClass = null;
+        openAdminDashboard();
+        return;
+      }
+      currentClass = null;
+      document.getElementById('headerTitle').textContent = 'Điểm Danh Lớp Học';
+      document.getElementById('btnBack').classList.add('hidden');
+      showSection('viewClasses');
+      loadClasses();
+    }
+
+    async function loadClasses() {
+      const listEl = document.getElementById('classList');
+      const { data, error } = await db
+        .from('classes')
+        .select('*')
+        .eq('user_id', currentUser.id)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        listEl.innerHTML = `<p class="text-center text-rose-500 py-6 text-sm">Lỗi kết nối dữ liệu: ${error.message}</p>`;
+        return;
+      }
+      allClassesCache = data || [];
+      renderClassList();
+    }
+
+    function renderClassList() {
+      const listEl = document.getElementById('classList');
+      const filtered = filterClassType === 'all'
+        ? allClassesCache
+        : allClassesCache.filter(c => (c.class_type || 'gvcn') === filterClassType);
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<p class="text-center text-slate-400 py-8 text-sm">Chưa có lớp nào trong mục này. Hãy tạo lớp ở khung phía trên!</p>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(c => {
+        const cType = c.class_type || 'gvcn';
+        const meta = TYPE_META[cType] || TYPE_META.gvcn;
+        return `
+          <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between gap-2">
+            <div onclick='openClass(${JSON.stringify(c).replace(/'/g, "&#39;")})' class="flex-1 cursor-pointer active:opacity-70">
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${meta.badgeClass}">${meta.badge}</span>
+                <h3 class="font-bold text-slate-800 text-base truncate">${c.name}</h3>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">Chạm để quản lý danh sách & điểm danh</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="deleteClass('${c.id}', '${c.name.replace(/'/g, "\\'")}')" class="p-2 rounded-xl bg-rose-50 text-rose-600 active:bg-rose-100 text-sm" title="Xóa lớp học">
+                🗑️
+              </button>
+              <span onclick='openClass(${JSON.stringify(c).replace(/'/g, "&#39;")})' class="text-indigo-600 font-bold text-lg px-1 cursor-pointer">→</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function deleteClass(classId, className) {
+      const ok = confirm(`Bạn có chắc muốn XÓA VĨNH VIỄN "${className}" cùng toàn bộ danh sách và lịch sử điểm danh của lớp này không?`);
+      if (!ok) return;
+
+      await db.from('behavior_logs').delete().eq('class_id', classId);
+      await db.from('attendance').delete().eq('class_id', classId);
+      await db.from('students').delete().eq('class_id', classId);
+      const { error } = await db.from('classes').delete().eq('id', classId);
+
+      if (error) return alert('Lỗi xóa lớp: ' + error.message);
+      loadClasses();
+    }
+
+    async function addClass() {
+      const input = document.getElementById('inputClassName');
+      const name = input.value.trim();
+      if (!name) return alert('Vui lòng nhập tên lớp / học phần!');
+      const { error } = await db.from('classes').insert([{
+        name,
+        user_id: currentUser.id,
+        class_type: selectedNewType
+      }]);
+      if (error) return alert('Lỗi thêm lớp: ' + error.message);
+      input.value = '';
+      loadClasses();
+    }
+
+    async function openClass(cls) {
+      currentClass = cls;
+      isSelectMode = false;
+      selectedStudentIds.clear();
+      const cType = cls.class_type || 'gvcn';
+      document.getElementById('headerTitle').textContent = cls.name;
+      document.getElementById('btnBack').classList.remove('hidden');
+
+      const ownerBanner = document.getElementById('viewingOwnerBanner');
+      if (cls._ownerEmail && cls._ownerEmail.toLowerCase() !== currentUser.email.toLowerCase()) {
+        document.getElementById('viewingOwnerEmail').textContent = cls._ownerEmail;
+        ownerBanner.classList.remove('hidden');
+      } else {
+        ownerBanner.classList.add('hidden');
+      }
+
+      const isGvcn = cType === 'gvcn';
+      document.getElementById('btnOpenEmulation').classList.toggle('hidden', !isGvcn);
+      document.getElementById('btnOpenEvaluation').classList.toggle('hidden', !isGvcn);
+      clearExcelPreview();
+
+      const dropHint = document.getElementById('excelDropFilterHint');
+      const guideEl = document.getElementById('bulkGuideText');
+      const bulkArea = document.getElementById('bulkNames');
+
+      if (cType === 'clb') {
+        dropHint.textContent = 'Mục CLB tự động lọc lấy đúng 3 cột: Họ và tên, Ngày sinh, Lớp (bỏ qua tên bố mẹ, email, SĐT)';
+        guideEl.innerHTML = `Mẫu CLB: <code class="bg-slate-100 px-1 rounded text-indigo-700">Họ và tên | Ngày sinh | Lớp (VD: 2A1)</code>`;
+        bulkArea.placeholder = "Nguyễn Văn An | 12/05/2018 | 2A1\nTrần Thị Bình | 20/08/2017 | 3B2";
+      } else if (cType === 'uni') {
+        dropHint.textContent = 'Mục Đại học tự động lọc lấy: Họ và tên, Mã SV, Lớp (K17A, K17B...), SĐT, Email';
+        guideEl.innerHTML = `Mẫu Đại học: <code class="bg-slate-100 px-1 rounded text-indigo-700">Họ tên SV | Mã SV | Lớp (VD: K17A) | SĐT | Email</code>`;
+        bulkArea.placeholder = "Nguyễn Văn An | 22510101 | K17A | 0912345678 | an@gmail.com\nTrần Thị Bình | 22510205 | K17B | 0987654321 |";
+      } else {
+        dropHint.textContent = 'Mục GVCN tự động lọc lấy: Họ và tên, Ngày sinh, Bố/Mẹ, SĐT, Email phụ huynh';
+        guideEl.innerHTML = `Mẫu GVCN: <code class="bg-slate-100 px-1 rounded text-indigo-700">Tên HS | Ngày sinh | Tên bố/mẹ | SĐT | Email PH</code>`;
+        bulkArea.placeholder = "Nguyễn Văn An | 12/05/2018 | Nguyễn Văn Hùng | 0912345678 | hung@gmail.com\nTrần Thị Bình | 20/08/2018 | Lê Thị Hoa | 0987654321 | hoa@gmail.com";
+      }
+
+      showSection('viewStudents');
+      await loadStudents();
+    }
+
+    function toggleBulkModal(show) {
+      document.getElementById('bulkBox').classList.toggle('hidden', !show);
+      if (!show) clearExcelPreview();
+    }
+
+    // =========================================================
+    // TÍCH CHỌN & XÓA NHIỀU THÀNH VIÊN CÙNG LÚC
+    // =========================================================
+    function toggleStudentSelectMode() {
+      isSelectMode = !isSelectMode;
+      selectedStudentIds.clear();
+      updateBulkDeleteUI();
+      renderStudentsList();
+    }
+
+    function toggleSelectOneStudent(studentId) {
+      if (selectedStudentIds.has(studentId)) {
+        selectedStudentIds.delete(studentId);
+      } else {
+        selectedStudentIds.add(studentId);
+      }
+      updateBulkDeleteUI();
+      renderStudentsList();
+    }
+
+    function selectAllStudents(selectAll) {
+      selectedStudentIds.clear();
+      if (selectAll) {
+        students.forEach(st => selectedStudentIds.add(st.id));
+      }
+      updateBulkDeleteUI();
+      renderStudentsList();
+    }
+
+    function updateBulkDeleteUI() {
+      const btnMode = document.getElementById('btnToggleSelectMode');
+      const toolbar = document.getElementById('bulkDeleteToolbar');
+      const btnDel = document.getElementById('btnConfirmBulkDelete');
+
+      if (isSelectMode) {
+        btnMode.textContent = '✕ Hủy chọn';
+        btnMode.className = 'text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-200 text-slate-700';
+        toolbar.classList.remove('hidden');
+        btnDel.textContent = `🗑️ Xóa đã chọn (${selectedStudentIds.size})`;
+        btnDel.disabled = selectedStudentIds.size === 0;
+        btnDel.classList.toggle('opacity-50', selectedStudentIds.size === 0);
+      } else {
+        btnMode.textContent = '☑️ Chọn xóa nhiều';
+        btnMode.className = 'text-xs font-bold px-3 py-1.5 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 active:bg-rose-100';
+        toolbar.classList.add('hidden');
+      }
+    }
+
+    async function deleteSelectedStudents() {
+      const ids = Array.from(selectedStudentIds);
+      if (ids.length === 0) return;
+
+      const ok = confirm(`Bạn có chắc muốn XÓA VĨNH VIỄN ${ids.length} thành viên đã tích chọn cùng toàn bộ dữ liệu điểm danh của họ không?`);
+      if (!ok) return;
+
+      const btnDel = document.getElementById('btnConfirmBulkDelete');
+      btnDel.disabled = true;
+      btnDel.textContent = 'Đang xóa...';
+
+      try {
+        await db.from('behavior_logs').delete().in('student_id', ids);
+        await db.from('attendance').delete().in('student_id', ids);
+        const { error } = await db.from('students').delete().in('id', ids);
+        if (error) throw error;
+
+        isSelectMode = false;
+        selectedStudentIds.clear();
+        updateBulkDeleteUI();
+        await loadStudents();
+        alert(`✅ Đã xóa gọn ${ids.length} thành viên khỏi danh sách!`);
+      } catch (err) {
+        alert('Lỗi xóa hàng loạt: ' + err.message);
+        updateBulkDeleteUI();
+      }
+    }
+
+    // =========================================================
+    // ĐỌC & LỌC DỮ LIỆU TỪ FILE EXCEL
+    // =========================================================
+    function normalizeHeader(str) {
+      return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd')
+        .replace(/[^a-z0-9]/g, '');
+    }
+
+    function formatExcelDateCell(val) {
+      if (val === null || val === undefined || val === '') return '';
+      if (typeof val === 'number' && val > 1000 && val < 90000) {
+        const utcDays = Math.floor(val - 25569);
+        const dateObj = new Date(utcDays * 86400 * 1000);
+        if (!isNaN(dateObj.getTime())) {
+          const d = String(dateObj.getUTCDate()).padStart(2, '0');
+          const m = String(dateObj.getUTCMonth() + 1).padStart(2, '0');
+          const y = dateObj.getUTCFullYear();
+          return `${d}/${m}/${y}`;
+        }
+      }
+      return String(val).trim();
+    }
+
+    function handleExcelFileSelect(event) {
+      const file = event.target.files[0];
+      if (file) processImportedExcelFile(file);
+      event.target.value = '';
+    }
+
+    function matchColumnHeader(h, prevRowH) {
+      const combined = `${prevRowH}${h}`;
+      if (!h && !prevRowH) return null;
+
+      if (
+        h === 'masv' || h === 'msv' || h === 'mssv' || h === 'mahs' || h === 'maso' || h === 'ma' ||
+        h.includes('masinhvien') || h.includes('masosinhvien') || h.includes('mahocsinh') ||
+        h.includes('masohocsinh') || h.includes('manguoihoc') || h.includes('studentid') ||
+        h.includes('studentcode') || combined.includes('masinhvien') || combined.includes('masv')
+      ) {
+        return 'code';
+      }
+
+      if (
+        h.includes('hovaten') || h === 'hoten' || h === 'tenhocsinh' || h === 'tensinhvien' ||
+        h === 'tenhv' || h === 'tensv' || h === 'tenhs' || h === 'fullname' ||
+        combined.includes('hovaten') || combined === 'hoten'
+      ) {
+        return 'fullname';
+      }
+
+      if (h === 'ho' || h === 'hodem' || h === 'holot' || h === 'lastname' || h === 'surname') {
+        return 'lastname';
+      }
+      if (h === 'ten' || h === 'firstname' || h === 'givenname') {
+        return 'firstname';
+      }
+
+      if (
+        h.includes('ngaysinh') || h.includes('ngaythangnamsinh') || h === 'namsinh' ||
+        h === 'ngaythangsinh' || h === 'dob' || h.includes('birthday') || h.includes('dateofbirth') ||
+        combined.includes('ngaysinh')
+      ) {
+        return 'dob';
+      }
+
+      if (
+        h === 'lop' || h === 'lopgoc' || h === 'lophanhchinh' || h === 'lopsinhhoat' ||
+        h === 'tenlop' || h === 'malop' || h === 'lopql' || h === 'lophoc' || h === 'class' ||
+        combined === 'lophanhchinh' || combined === 'lopsinhhoat'
+      ) {
+        return 'sub_class';
+      }
+
+      if (
+        h.includes('bome') || h === 'phuhuynh' || h.includes('hotenbo') || h.includes('hotenme') ||
+        h.includes('tenbo') || h.includes('tenme') || h.includes('chame') || h.includes('giamho') ||
+        h.includes('parent') || combined.includes('phuhuynh') || combined.includes('bome')
+      ) {
+        return 'parent';
+      }
+
+      if (
+        h === 'sdt' || h === 'dt' || h.includes('sodienthoai') || h.includes('dienthoai') ||
+        h.includes('didong') || h.includes('phone') || h.includes('mobile') || h === 'tel' ||
+        combined.includes('dienthoai') || combined.includes('sdt')
+      ) {
+        return 'phone';
+      }
+
+      if (
+        h.includes('email') || h.includes('gmail') || h === 'mail' || h.includes('thudientu') ||
+        combined.includes('email')
+      ) {
+        return 'email';
+      }
+
+      return null;
+    }
+
+    function processImportedExcelFile(file) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rawRows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+
+          if (!rawRows || rawRows.length < 2) {
+            return alert('File Excel không có dữ liệu!');
+          }
+
+          let headerRowIdx = -1;
+          for (let r = 0; r < Math.min(20, rawRows.length); r++) {
+            const normCells = rawRows[r].map(normalizeHeader);
+            const hasKeyCol = normCells.some(c =>
+              c.includes('hovaten') || c === 'hoten' || c === 'tenhocsinh' || c === 'tensinhvien' ||
+              c === 'ten' || c === 'masv' || c === 'mssv' || c.includes('masinhvien')
+            );
+            if (hasKeyCol) {
+              headerRowIdx = r;
+              break;
+            }
+          }
+
+          if (headerRowIdx === -1) {
+            return alert('Không tìm thấy cột "Họ và tên" hoặc "Mã sinh viên" trong file Excel!');
+          }
+
+          const maxCols = Math.max(
+            rawRows[headerRowIdx].length,
+            headerRowIdx > 0 ? rawRows[headerRowIdx - 1].length : 0
+          );
+
+          let idxFullName = -1, idxLastName = -1, idxFirstName = -1;
+          let idxDob = -1, idxClass = -1, idxParent = -1, idxPhone = -1, idxEmail = -1, idxCode = -1;
+
+          for (let i = 0; i < maxCols; i++) {
+            const h = normalizeHeader(rawRows[headerRowIdx][i]);
+            const prevH = headerRowIdx > 0 ? normalizeHeader(rawRows[headerRowIdx - 1][i]) : '';
+            const detected = matchColumnHeader(h, prevH);
+
+            if (detected === 'code' && idxCode === -1) idxCode = i;
+            else if (detected === 'fullname' && idxFullName === -1) idxFullName = i;
+            else if (detected === 'lastname' && idxLastName === -1) idxLastName = i;
+            else if (detected === 'firstname' && idxFirstName === -1) idxFirstName = i;
+            else if (detected === 'dob' && idxDob === -1) idxDob = i;
+            else if (detected === 'sub_class' && idxClass === -1) idxClass = i;
+            else if (detected === 'parent' && idxParent === -1) idxParent = i;
+            else if (detected === 'phone' && idxPhone === -1) idxPhone = i;
+            else if (detected === 'email' && idxEmail === -1) idxEmail = i;
+          }
+
+          const cType = currentClass.class_type || 'gvcn';
+          const extracted = [];
+
+          for (let r = headerRowIdx + 1; r < rawRows.length; r++) {
+            const cells = rawRows[r];
+            if (!cells || cells.length === 0) continue;
+
+            let fullName = '';
+            if (idxFullName !== -1) {
+              fullName = String(cells[idxFullName] || '').trim();
+            } else if (idxLastName !== -1 || idxFirstName !== -1) {
+              const ho = idxLastName !== -1 ? String(cells[idxLastName] || '').trim() : '';
+              const ten = idxFirstName !== -1 ? String(cells[idxFirstName] || '').trim() : '';
+              fullName = `${ho} ${ten}`.trim();
+            } else if (idxFirstName !== -1) {
+              fullName = String(cells[idxFirstName] || '').trim();
+            }
+
+            const codeVal = idxCode !== -1 ? String(cells[idxCode] || '').trim() : '';
+
+            if (!fullName && !codeVal) continue;
+            const lowerName = fullName.toLowerCase();
+            if (
+              lowerName === 'họ và tên' || lowerName === 'tên' ||
+              lowerName.startsWith('tổng') || lowerName.startsWith('danh sách') ||
+              /^\d+$/.test(fullName)
+            ) {
+              continue;
+            }
+
+            if (cType === 'clb') {
+              extracted.push({
+                class_id: currentClass.id,
+                user_id: currentClass.user_id,
+                name: fullName,
+                dob: idxDob !== -1 ? formatExcelDateCell(cells[idxDob]) : '',
+                sub_class: idxClass !== -1 ? String(cells[idxClass] || '').trim() : '',
+                student_code: '',
+                parent_name: '',
+                phone: '',
+                parent_email: ''
+              });
+            } else {
+              extracted.push({
+                class_id: currentClass.id,
+                user_id: currentClass.user_id,
+                name: fullName || `SV ${codeVal}`,
+                student_code: codeVal,
+                sub_class: idxClass !== -1 ? String(cells[idxClass] || '').trim() : '',
+                dob: idxDob !== -1 ? formatExcelDateCell(cells[idxDob]) : '',
+                parent_name: idxParent !== -1 ? String(cells[idxParent] || '').trim() : '',
+                phone: idxPhone !== -1 ? String(cells[idxPhone] || '').trim() : '',
+                parent_email: idxEmail !== -1 ? String(cells[idxEmail] || '').trim() : ''
+              });
+            }
+          }
+
+          if (extracted.length === 0) {
+            return alert('Không đọc được dòng học sinh/sinh viên nào từ tệp này!');
+          }
+
+          parsedExcelRows = extracted;
+          renderExcelPreview();
+        } catch (err) {
+          alert('Lỗi đọc file Excel: ' + err.message);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function renderExcelPreview() {
+      const box = document.getElementById('excelPreviewBox');
+      const countEl = document.getElementById('excelPreviewCount');
+      const listEl = document.getElementById('excelPreviewList');
+
+      box.classList.remove('hidden');
+      countEl.textContent = `Đã lọc được ${parsedExcelRows.length} người hợp lệ:`;
+
+      listEl.innerHTML = parsedExcelRows.map((item, i) => {
+        const details = [
+          item.student_code ? `MSV: ${item.student_code}` : '',
+          item.sub_class ? `Lớp: ${item.sub_class}` : '',
+          item.dob ? `NS: ${item.dob}` : '',
+          item.parent_name ? `PH: ${item.parent_name}` : '',
+          item.phone ? `SĐT: ${item.phone}` : '',
+          item.parent_email ? `Email: ${item.parent_email}` : ''
+        ].filter(Boolean).join(' • ');
+
+        return `
+          <div class="py-1.5">
+            <p class="font-semibold text-slate-800">${i + 1}. ${item.name}</p>
+            ${details ? `<p class="text-[11px] text-indigo-700">${details}</p>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function clearExcelPreview() {
+      parsedExcelRows = [];
+      const box = document.getElementById('excelPreviewBox');
+      if (box) box.classList.add('hidden');
+    }
+
+    async function confirmImportExcelRows() {
+      if (parsedExcelRows.length === 0) return;
+      const { error } = await db.from('students').insert(parsedExcelRows);
+      if (error) return alert('Lỗi lưu dữ liệu từ Excel: ' + error.message);
+
+      alert(`✅ Đã thêm thành công ${parsedExcelRows.length} người vào lớp!`);
+      clearExcelPreview();
+      toggleBulkModal(false);
+      loadStudents();
+    }
+
+    async function addBulkStudents() {
+      const text = document.getElementById('bulkNames').value;
+      const lines = text.split('\n').map(s => s.trim()).filter(Boolean);
+      if (lines.length === 0) return alert('Vui lòng nhập ít nhất 1 dòng!');
+
+      const cType = currentClass.class_type || 'gvcn';
+      const rows = lines.map(line => {
+        const parts = line.split('|').map(p => p.trim());
+        if (cType === 'clb') {
+          return {
+            class_id: currentClass.id,
+            user_id: currentClass.user_id,
+            name: parts[0] || '',
+            dob: parts[1] || '',
+            sub_class: parts[2] || ''
+          };
+        } else if (cType === 'uni') {
+          return {
+            class_id: currentClass.id,
+            user_id: currentClass.user_id,
+            name: parts[0] || '',
+            student_code: parts[1] || '',
+            sub_class: parts[2] || '',
+            phone: parts[3] || '',
+            parent_email: parts[4] || ''
+          };
+        } else {
+          return {
+            class_id: currentClass.id,
+            user_id: currentClass.user_id,
+            name: parts[0] || '',
+            dob: parts[1] || '',
+            parent_name: parts[2] || '',
+            phone: parts[3] || '',
+            parent_email: parts[4] || ''
+          };
+        }
+      }).filter(r => r.name);
+
+      const { error } = await db.from('students').insert(rows);
+      if (error) return alert('Lỗi thêm danh sách: ' + error.message);
+      document.getElementById('bulkNames').value = '';
+      toggleBulkModal(false);
+      loadStudents();
+    }
+
+    function formatStudentBadgeText(st) {
+      const cType = currentClass?.class_type || 'gvcn';
+      if (cType === 'clb') {
+        return st.sub_class ? `${st.name} (${st.sub_class})` : st.name;
+      }
+      if (cType === 'uni') {
+        const meta = [st.student_code, st.sub_class].filter(Boolean).join(' - ');
+        return meta ? `${st.name} [${meta}]` : st.name;
+      }
+      return st.name;
+    }
+
+    async function loadStudents() {
+      const listEl = document.getElementById('studentList');
+      listEl.innerHTML = `<p class="text-center text-slate-400 py-4 text-sm">Đang tải danh sách...</p>`;
+      const { data, error } = await db.from('students').select('*').eq('class_id', currentClass.id).order('name');
+      if (error) {
+        listEl.innerHTML = `<p class="text-center text-rose-500 text-sm">${error.message}</p>`;
+        return;
+      }
+      students = data || [];
+      document.getElementById('studentCount').textContent = students.length;
+      updateBulkDeleteUI();
+      renderStudentsList();
+    }
+
+    function renderStudentsList() {
+      const listEl = document.getElementById('studentList');
+      if (students.length === 0) {
+        listEl.innerHTML = `<p class="text-center text-slate-400 py-6 text-sm">Chưa có dữ liệu. Bấm "📂 Kéo thả Excel / Nhập DS" ở trên.</p>`;
+        return;
+      }
+
+      const cType = currentClass.class_type || 'gvcn';
+      listEl.innerHTML = students.map((st, idx) => {
+        const descList = parseStudentDescriptors(st.face_descriptor);
+        const faceCount = descList.length;
+        const isChecked = selectedStudentIds.has(st.id);
+
+        let subInfo = '';
+        if (cType === 'clb') {
+          subInfo = [st.sub_class ? `Lớp: ${st.sub_class}` : '', st.dob ? `NS: ${st.dob}` : ''].filter(Boolean).join(' • ');
+        } else if (cType === 'uni') {
+          subInfo = [st.student_code ? `MSV: ${st.student_code}` : '', st.sub_class ? `Lớp: ${st.sub_class}` : '', st.phone].filter(Boolean).join(' • ');
+        } else {
+          subInfo = [st.dob, st.parent_name, st.phone, st.parent_email].filter(Boolean).join(' • ');
+        }
+
+        return `
+          <div onclick="${isSelectMode ? `toggleSelectOneStudent('${st.id}')` : ''}" class="bg-white p-3.5 rounded-2xl shadow-sm border ${isSelectMode && isChecked ? 'border-rose-400 bg-rose-50/40' : 'border-slate-100'} flex items-center justify-between gap-2 ${isSelectMode ? 'cursor-pointer' : ''}">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              ${isSelectMode ? `
+                <input type="checkbox" ${isChecked ? 'checked' : ''} onclick="event.stopPropagation(); toggleSelectOneStudent('${st.id}')" class="w-5 h-5 shrink-0 accent-rose-600 rounded cursor-pointer" />
+              ` : `
+                <span class="w-6 h-6 shrink-0 rounded-full bg-indigo-50 text-indigo-600 font-bold text-xs flex items-center justify-center">${idx + 1}</span>
+              `}
+              <div class="min-w-0 flex-1">
+                <p class="font-semibold text-slate-800 text-sm truncate">${st.name}</p>
+                ${subInfo ? `<p class="text-[11px] text-indigo-700 font-medium truncate">${subInfo}</p>` : ''}
+                <span class="text-[11px] ${faceCount > 0 ? 'text-emerald-600 font-medium' : 'text-amber-500'}">
+                  ${faceCount > 0 ? `✓ Đã có ${faceCount} ảnh mẫu` : '⚠ Chưa có ảnh mẫu'}
+                </span>
+              </div>
+            </div>
+            ${isSelectMode ? '' : `
+              <div class="flex items-center gap-1 shrink-0">
+                <button onclick="openEditStudent('${st.id}')" class="p-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs" title="Sửa thông tin">
+                  ✏️
+                </button>
+                <button onclick="openFaceSamplesModal('${st.id}')" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold ${faceCount > 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-indigo-600 text-white'}">
+                  ${faceCount > 0 ? `+ Mẫu (${faceCount})` : '📸 Mẫu'}
+                </button>
+                <button onclick="deleteStudent('${st.id}', '${st.name.replace(/'/g, "\\'")}')" class="p-1.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold" title="Xóa">
+                  ✕
+                </button>
+              </div>
+            `}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openEditStudent(studentId) {
+      const st = students.find(s => s.id === studentId);
+      if (!st) return;
+      editingStudentId = studentId;
+      const cType = currentClass.class_type || 'gvcn';
+
+      document.getElementById('fieldEditCode').classList.toggle('hidden', cType !== 'uni');
+      document.getElementById('fieldEditSubClass').classList.toggle('hidden', cType === 'gvcn');
+      document.getElementById('fieldEditDob').classList.toggle('hidden', cType === 'uni');
+      document.getElementById('fieldEditParent').classList.toggle('hidden', cType !== 'gvcn');
+      document.getElementById('fieldEditPhone').classList.toggle('hidden', cType === 'clb');
+      document.getElementById('fieldEditEmail').classList.toggle('hidden', cType === 'clb');
+
+      document.getElementById('lblEditSubClass').textContent = cType === 'uni'
+        ? 'Lớp hành chính (VD: K17A, K17B)'
+        : 'Lớp học chính khóa (VD: 2A1, 3B2)';
+
+      document.getElementById('editStName').value = st.name || '';
+      document.getElementById('editStCode').value = st.student_code || '';
+      document.getElementById('editStSubClass').value = st.sub_class || '';
+      document.getElementById('editStDob').value = st.dob || '';
+      document.getElementById('editStParent').value = st.parent_name || '';
+      document.getElementById('editStPhone').value = st.phone || '';
+      document.getElementById('editStEmail').value = st.parent_email || '';
+      document.getElementById('editStNote').value = st.note || '';
+      document.getElementById('editStudentModal').classList.remove('hidden');
+    }
+
+    function closeEditStudent() {
+      editingStudentId = null;
+      document.getElementById('editStudentModal').classList.add('hidden');
+    }
+
+    async function saveStudentInfo() {
+      if (!editingStudentId) return;
+      const name = document.getElementById('editStName').value.trim();
+      if (!name) return alert('Họ và tên không được để trống!');
+
+      const payload = {
+        name,
+        student_code: document.getElementById('editStCode').value.trim(),
+        sub_class: document.getElementById('editStSubClass').value.trim(),
+        dob: document.getElementById('editStDob').value.trim(),
+        parent_name: document.getElementById('editStParent').value.trim(),
+        phone: document.getElementById('editStPhone').value.trim(),
+        parent_email: document.getElementById('editStEmail').value.trim(),
+        note: document.getElementById('editStNote').value.trim()
+      };
+
+      const { error } = await db.from('students').update(payload).eq('id', editingStudentId);
+      if (error) return alert('Lỗi lưu thông tin: ' + error.message);
+
+      closeEditStudent();
+      loadStudents();
+    }
+
+    async function deleteStudent(studentId, studentName) {
+      if (!confirm(`Xóa "${studentName}" khỏi danh sách?`)) return;
+      await db.from('behavior_logs').delete().eq('student_id', studentId);
+      await db.from('attendance').delete().eq('student_id', studentId);
+      const { error } = await db.from('students').delete().eq('id', studentId);
+      if (error) return alert('Lỗi xóa: ' + error.message);
+      loadStudents();
+    }
+
+    function openFaceSamplesModal(studentId) {
+      if (!modelsLoaded) return alert('AI đang tải, vui lòng đợi vài giây rồi thử lại!');
+      const st = students.find(s => s.id === studentId);
+      if (!st) return;
+      registeringStudentId = studentId;
+      const existingList = parseStudentDescriptors(st.face_descriptor);
+      document.getElementById('faceModalStudentName').textContent = st.name;
+      document.getElementById('faceModalCountText').textContent = `Hiện đang lưu ${existingList.length}/5 ảnh mẫu khuôn mặt`;
+      document.getElementById('btnClearFaceSamples').classList.toggle('hidden', existingList.length === 0);
+      document.getElementById('faceSamplesModal').classList.remove('hidden');
+    }
+
+    function closeFaceSamplesModal() {
+      registeringStudentId = null;
+      document.getElementById('faceSamplesModal').classList.add('hidden');
+    }
+
+    async function clearAllFaceSamples() {
+      if (!registeringStudentId) return;
+      if (!confirm('Xóa toàn bộ ảnh mẫu khuôn mặt của người này để chụp/chọn lại từ đầu?')) return;
+      const { error } = await db.from('students').update({ face_descriptor: [] }).eq('id', registeringStudentId);
+      if (error) return alert('Lỗi xóa ảnh mẫu: ' + error.message);
+      await loadStudents();
+      openFaceSamplesModal(registeringStudentId);
+    }
+
+    async function handleFaceRegister(event) {
+      const files = Array.from(event.target.files || []);
+      if (files.length === 0 || !registeringStudentId) return;
+
+      const st = students.find(s => s.id === registeringStudentId);
+      if (!st) return;
+
+      const currentDescriptors = parseStudentDescriptors(st.face_descriptor);
+      let addedCount = 0;
+
+      try {
+        const options = new faceapi.SsdMobilenetv1Options({ minConfidence: 0.45 });
+        for (const file of files) {
+          if (currentDescriptors.length >= 5) break;
+          const img = await faceapi.bufferToImage(file);
+          const detection = await faceapi.detectSingleFace(img, options).withFaceLandmarks().withFaceDescriptor();
+          if (detection) {
+            currentDescriptors.push(Array.from(detection.descriptor));
+            addedCount++;
+          }
+        }
+
+        if (addedCount === 0) {
+          alert('Không tìm thấy khuôn mặt rõ nét trong ảnh vừa chọn! Vui lòng chọn ảnh chính diện, đủ sáng và chỉ có 1 khuôn mặt.');
+          return;
+        }
+
+        const { error } = await db
+          .from('students')
+          .update({ face_descriptor: currentDescriptors })
+          .eq('id', registeringStudentId);
+
+        if (error) throw error;
+        alert(`✅ Đã thêm thành công ${addedCount} ảnh mẫu! (Tổng cộng: ${currentDescriptors.length}/5 ảnh mẫu)`);
+        await loadStudents();
+        if (registeringStudentId) {
+          openFaceSamplesModal(registeringStudentId);
+        }
+      } catch (err) {
+        alert('Lỗi xử lý ảnh mẫu: ' + err.message);
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    // =========================================================
+    // THI ĐUA HẰNG NGÀY & KHEN THƯỞNG CUỐI THÁNG (GVCN)
+    // =========================================================
+    function openEmulationMode() {
+      if (students.length === 0) return alert('Lớp chưa có học sinh!');
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('emuDateInput').value = today;
+      document.getElementById('emuMonthInput').value = today.slice(0, 7);
+      switchEmulationTab('daily');
+      showSection('viewEmulation');
+      loadEmulationData();
+    }
+
+    function switchEmulationTab(tab) {
+      const isDaily = tab === 'daily';
+      document.getElementById('emuDailyPanel').classList.toggle('hidden', !isDaily);
+      document.getElementById('emuMonthlyPanel').classList.toggle('hidden', isDaily);
+      document.getElementById('tabEmuDaily').className = isDaily
+        ? 'py-2 rounded-lg bg-indigo-600 text-white shadow-sm'
+        : 'py-2 rounded-lg text-slate-700';
+      document.getElementById('tabEmuMonthly').className = !isDaily
+        ? 'py-2 rounded-lg bg-amber-600 text-white shadow-sm'
+        : 'py-2 rounded-lg text-slate-700';
+      loadEmulationData();
+    }
+
+    async function loadEmulationData() {
+      const isDailyVisible = !document.getElementById('emuDailyPanel').classList.contains('hidden');
+      const targetMonth = isDailyVisible
+        ? document.getElementById('emuDateInput').value.slice(0, 7)
+        : document.getElementById('emuMonthInput').value;
+
+      if (!targetMonth) return;
+
+      const [yearStr, monthStr] = targetMonth.split('-');
+      const daysInMonth = new Date(parseInt(yearStr, 10), parseInt(monthStr, 10), 0).getDate();
+      const startDate = `${targetMonth}-01`;
+      const endDate = `${targetMonth}-${String(daysInMonth).padStart(2, '0')}`;
+
+      const { data, error } = await db
+        .from('behavior_logs')
+        .select('*')
+        .eq('class_id', currentClass.id)
+        .gte('date', startDate)
+        .lte('date', endDate)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        alert('Lỗi tải dữ liệu thi đua: ' + error.message);
+        return;
+      }
+
+      monthBehaviorLogs = data || [];
+      renderEmulationDailyList();
+      renderEmulationMonthlyRanking();
+    }
+
+    function renderEmulationDailyList() {
+      const selectedDate = document.getElementById('emuDateInput').value;
+      const listEl = document.getElementById('emuDailyStudentList');
+
+      listEl.innerHTML = students.map((st, idx) => {
+        const dayLogs = monthBehaviorLogs.filter(l => l.student_id === st.id && l.date === selectedDate);
+        const dayDelta = dayLogs.reduce((sum, l) => sum + (l.points || 0), 0);
+        const summaryTags = dayLogs.map(l => `${l.reason} (${l.points > 0 ? '+' + l.points : l.points})`).join(', ');
+
+        let badgeClass = 'bg-slate-100 text-slate-600';
+        let badgeText = '0đ';
+        if (dayDelta > 0) {
+          badgeClass = 'bg-emerald-100 text-emerald-700';
+          badgeText = `+${dayDelta}đ`;
+        } else if (dayDelta < 0) {
+          badgeClass = 'bg-rose-100 text-rose-700';
+          badgeText = `${dayDelta}đ`;
+        }
+
+        return `
+          <div onclick="openEmuScoreModal('${st.id}')" class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between gap-2 cursor-pointer active:bg-slate-50">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <span class="w-6 h-6 shrink-0 rounded-full bg-amber-50 text-amber-700 font-bold text-xs flex items-center justify-center">${idx + 1}</span>
+              <div class="min-w-0 flex-1">
+                <p class="font-semibold text-slate-800 text-sm truncate">${st.name}</p>
+                <p class="text-[11px] truncate ${dayLogs.length > 0 ? 'text-indigo-700' : 'text-slate-400'}">
+                  ${dayLogs.length > 0 ? summaryTags : 'Chạm để cộng / trừ điểm hôm nay'}
+                </p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full ${badgeClass}">${badgeText}</span>
+              <span class="text-xs font-bold bg-indigo-50 text-indigo-600 px-2.5 py-1 rounded-xl">+/-</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openEmuScoreModal(studentId) {
+      const st = students.find(s => s.id === studentId);
+      if (!st) return;
+      emulatingStudentId = studentId;
+      const selectedDate = document.getElementById('emuDateInput').value;
+      document.getElementById('emuModalTitle').textContent = st.name;
+      document.getElementById('emuModalSubtitle').textContent = `Ngày chấm: ${selectedDate}`;
+      document.getElementById('customEmuPoints').value = '';
+      document.getElementById('customEmuReason').value = '';
+      renderEmuStudentDayLogs();
+      document.getElementById('emuScoreModal').classList.remove('hidden');
+    }
+
+    function closeEmuScoreModal() {
+      emulatingStudentId = null;
+      document.getElementById('emuScoreModal').classList.add('hidden');
+    }
+
+    function renderEmuStudentDayLogs() {
+      if (!emulatingStudentId) return;
+      const selectedDate = document.getElementById('emuDateInput').value;
+      const dayLogs = monthBehaviorLogs.filter(l => l.student_id === emulatingStudentId && l.date === selectedDate);
+      const box = document.getElementById('emuStudentDayLogs');
+
+      if (dayLogs.length === 0) {
+        box.innerHTML = `<p class="text-slate-400 py-2 text-center">Chưa có lượt cộng/trừ điểm nào trong ngày này.</p>`;
+        return;
+      }
+
+      box.innerHTML = dayLogs.map(l => `
+        <div class="py-2 flex items-center justify-between gap-2">
+          <span class="font-medium ${l.points >= 0 ? 'text-emerald-700' : 'text-rose-700'}">
+            ${l.points >= 0 ? '+' + l.points : l.points}đ — ${l.reason}
+          </span>
+          <button onclick="deleteBehaviorLog('${l.id}')" class="text-rose-500 font-bold px-1.5 py-0.5 rounded bg-rose-50">Xóa</button>
+        </div>
+      `).join('');
+    }
+
+    async function addBehaviorScore(points, reason) {
+      if (!emulatingStudentId) return;
+      const selectedDate = document.getElementById('emuDateInput').value;
+      const { error } = await db.from('behavior_logs').insert([{
+        class_id: currentClass.id,
+        student_id: emulatingStudentId,
+        user_id: currentClass.user_id,
+        date: selectedDate,
+        points: parseInt(points, 10),
+        reason
+      }]);
+      if (error) return alert('Lỗi lưu điểm thi đua: ' + error.message);
+      await loadEmulationData();
+      renderEmuStudentDayLogs();
+    }
+
+    async function addCustomBehaviorScore() {
+      const pts = parseInt(document.getElementById('customEmuPoints').value, 10);
+      const reason = document.getElementById('customEmuReason').value.trim();
+      if (isNaN(pts) || pts === 0) return alert('Vui lòng nhập số điểm khác 0 (VD: 2 hoặc -1)!');
+      if (!reason) return alert('Vui lòng nhập lý do cộng/trừ điểm!');
+      document.getElementById('customEmuPoints').value = '';
+      document.getElementById('customEmuReason').value = '';
+      await addBehaviorScore(pts, reason);
+    }
+
+    async function deleteBehaviorLog(logId) {
+      const { error } = await db.from('behavior_logs').delete().eq('id', logId);
+      if (error) return alert('Lỗi xóa mục điểm: ' + error.message);
+      await loadEmulationData();
+      renderEmuStudentDayLogs();
+    }
+
+    function getAwardLevel(netDelta) {
+      if (netDelta >= 10) return { label: '🏅 Khen thưởng Xuất sắc', badgeClass: 'bg-amber-100 text-amber-800 border border-amber-300' };
+      if (netDelta >= 3) return { label: '🌟 Khen thưởng Tốt', badgeClass: 'bg-emerald-100 text-emerald-800 border border-emerald-200' };
+      if (netDelta >= 0) return { label: '👍 Đạt yêu cầu', badgeClass: 'bg-slate-100 text-slate-700' };
+      return { label: '⚠️ Cần cố gắng', badgeClass: 'bg-rose-100 text-rose-700' };
+    }
+
+    function computeMonthlyEmulationSummary() {
+      const summary = students.map(st => {
+        const logs = monthBehaviorLogs.filter(l => l.student_id === st.id);
+        let plusPts = 0;
+        let minusPts = 0;
+        logs.forEach(l => {
+          if (l.points > 0) plusPts += l.points;
+          else minusPts += l.points;
+        });
+        const netDelta = plusPts + minusPts;
+        const finalScore = 100 + netDelta;
+        const award = getAwardLevel(netDelta);
+        const detailText = logs.map(l => `${l.date.slice(5)}: ${l.reason} (${l.points > 0 ? '+' + l.points : l.points})`).join('; ');
+        return { student: st, plusPts, minusPts, netDelta, finalScore, award, detailText };
+      });
+
+      summary.sort((a, b) => b.finalScore - a.finalScore);
+      return summary;
+    }
+
+    function renderEmulationMonthlyRanking() {
+      const listEl = document.getElementById('emuMonthlyRankingList');
+      const ranking = computeMonthlyEmulationSummary();
+
+      listEl.innerHTML = ranking.map((item, idx) => {
+        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+        return `
+          <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <span class="w-8 h-8 shrink-0 rounded-full bg-indigo-50 text-indigo-700 font-bold text-xs flex items-center justify-center">${medal}</span>
+              <div class="min-w-0 flex-1">
+                <p class="font-bold text-slate-800 text-sm truncate">${item.student.name}</p>
+                <p class="text-[11px] text-slate-500">
+                  Cộng: <strong class="text-emerald-600">+${item.plusPts}</strong> • Trừ: <strong class="text-rose-600">${item.minusPts}</strong>
+                </p>
+                <span class="inline-block mt-1 text-[11px] font-bold px-2 py-0.5 rounded-full ${item.award.badgeClass}">
+                  ${item.award.label}
+                </span>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <p class="text-base font-extrabold text-indigo-700">${item.finalScore}đ</p>
+              <p class="text-[11px] font-semibold ${item.netDelta >= 0 ? 'text-emerald-600' : 'text-rose-600'}">
+                (${item.netDelta >= 0 ? '+' + item.netDelta : item.netDelta}đ)
+              </p>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function prepareEmulationExcel(isPreview) {
+      const monthVal = document.getElementById('emuMonthInput').value;
+      if (!monthVal) return alert('Vui lòng chọn tháng!');
+      const [yearStr, monthStr] = monthVal.split('-');
+      const ranking = computeMonthlyEmulationSummary();
+
+      const headers = [
+        'Hạng', 'Tên Học sinh', 'Lớp', 'Điểm gốc', 'Tổng điểm cộng',
+        'Tổng điểm trừ', 'Tổng điểm thi đua', 'Mức độ khen thưởng', 'Chi tiết nhận xét trong tháng'
+      ];
+
+      const aoaData = [headers];
+      ranking.forEach((item, idx) => {
+        aoaData.push([
+          idx + 1,
+          item.student.name || '',
+          currentClass.name || '',
+          100,
+          item.plusPts,
+          item.minusPts,
+          item.finalScore,
+          item.award.label.replace(/^[^\s]+\s/, ''),
+          item.detailText
+        ]);
+      });
+
+      const worksheet = XLSX.utils.aoa_to_sheet(aoaData);
+      worksheet['!cols'] = [
+        { wch: 7 }, { wch: 25 }, { wch: 11 }, { wch: 10 },
+        { wch: 15 }, { wch: 14 }, { wch: 18 }, { wch: 24 }, { wch: 45 }
+      ];
+
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, `ThiDua_${monthStr}_${yearStr}`);
+      const safeClassName = currentClass.name.replace(/[^a-zA-Z0-9\u00C0-\u1EF9]/g, '_');
+      const fileName = `ThiDua_KhenThuong_${safeClassName}_Thang_${monthStr}_${yearStr}.xlsx`;
+
+      if (isPreview) {
+        openExcelOutputPreview(workbook, aoaData, fileName, `Bảng Thi Đua & Khen Thưởng Tháng ${monthStr}/${yearStr}`);
+      } else {
+        XLSX.writeFile(workbook, fileName);
+      }
+    }
+
+    // ==========================================
+    // ĐÁNH GIÁ & GỬI EMAIL PHỤ HUYNH (GVCN)
+    // ==========================================
+    function openEvaluationMode() {
+      if (students.length === 0) return alert('Lớp chưa có học sinh!');
+      showSection('viewEvaluation');
+      renderEvaluationList();
+    }
+
+    function renderEvaluationList() {
+      const listEl = document.getElementById('evaluationStudentList');
+      listEl.innerHTML = students.map((st, idx) => {
+        const hasEmail = st.parent_email && st.parent_email.trim().length > 0;
+        return `
+          <div onclick="openEvalModal('${st.id}')" class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between gap-2 cursor-pointer active:bg-slate-50">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <span class="w-6 h-6 shrink-0 rounded-full bg-indigo-50 text-indigo-600 font-bold text-xs flex items-center justify-center">${idx + 1}</span>
+              <div class="min-w-0 flex-1">
+                <p class="font-semibold text-slate-800 text-sm truncate">${st.name}</p>
+                <p class="text-[11px] truncate ${hasEmail ? 'text-emerald-700 font-medium' : 'text-amber-600'}">
+                  ${hasEmail ? `✉️ ${st.parent_email}` : '⚠ Chưa có email phụ huynh (bấm để nhập)'}
+                </p>
+                ${st.last_evaluation ? `<p class="text-[11px] text-slate-400 truncate mt-0.5">Gần nhất: "${st.last_evaluation}"</p>` : ''}
+              </div>
+            </div>
+            <span class="shrink-0 text-xs font-bold bg-indigo-50 text-indigo-600 px-3 py-1.5 rounded-xl">
+              Nhận xét →
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openEvalModal(studentId) {
+      const st = students.find(s => s.id === studentId);
+      if (!st) return;
+      evaluatingStudentId = studentId;
+      document.getElementById('evalStudentTitle').textContent = `Nhận xét: ${st.name}`;
+      document.getElementById('evalParentInfo').textContent = st.parent_name
+        ? `Phụ huynh: ${st.parent_name}${st.phone ? ' • ' + st.phone : ''}`
+        : `Lớp: ${currentClass.name}`;
+      document.getElementById('evalEmailInput').value = st.parent_email || '';
+      document.getElementById('evalTextInput').value = st.last_evaluation || '';
+      document.getElementById('evalComposeModal').classList.remove('hidden');
+    }
+
+    function closeEvalModal() {
+      evaluatingStudentId = null;
+      document.getElementById('evalComposeModal').classList.add('hidden');
+    }
+
+    function appendEvalPreset(text) {
+      const area = document.getElementById('evalTextInput');
+      const cur = area.value.trim();
+      area.value = cur ? `${cur} ${text}` : text;
+    }
+
+    async function saveAndSendEvaluationEmail() {
+      if (!evaluatingStudentId) return;
+      const st = students.find(s => s.id === evaluatingStudentId);
+      const parentEmail = document.getElementById('evalEmailInput').value.trim();
+      const evalText = document.getElementById('evalTextInput').value.trim();
+
+      if (!parentEmail || !parentEmail.includes('@')) {
+        return alert('Vui lòng nhập đúng địa chỉ Email của phụ huynh!');
+      }
+      if (!evalText) {
+        return alert('Vui lòng nhập nội dung nhận xét học sinh!');
+      }
+
+      const { error } = await db.from('students').update({
+        parent_email: parentEmail,
+        last_evaluation: evalText
+      }).eq('id', evaluatingStudentId);
+
+      if (error) return alert('Lỗi lưu nhận xét: ' + error.message);
+
+      st.parent_email = parentEmail;
+      st.last_evaluation = evalText;
+      renderEvaluationList();
+      closeEvalModal();
+
+      const now = new Date();
+      const dateStr = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+      const parentGreeting = st.parent_name ? `Kính gửi phụ huynh ${st.parent_name},` : `Kính gửi quý phụ huynh em ${st.name},`;
+
+      const subject = `[${currentClass.name}] Nhận xét học tập ngày ${dateStr} - Em ${st.name}`;
+      const body = `${parentGreeting}\n\nGiáo viên chủ nhiệm ${currentClass.name} xin gửi tới gia đình nhận xét tình hình học tập và rèn luyện của em ${st.name} trong ngày ${dateStr}:\n\n"${evalText}"\n\nRất mong gia đình tiếp tục đồng hành và phối hợp cùng nhà trường.\nTrân trọng cảm ơn!`;
+
+      const mailtoLink = `mailto:${encodeURIComponent(parentEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      window.location.href = mailtoLink;
+    }
+
+    // =========================================================
+    // ĐIỂM DANH BẰNG KHUÔN MẶT (FACE ID TRỰC TIẾP + CHỤP ẢNH)
+    // =========================================================
+    function buildStrictFaceMatcher() {
+      const labeledDescriptors = [];
+      students.forEach(st => {
+        const descList = parseStudentDescriptors(st.face_descriptor);
+        if (descList.length > 0) {
+          const floatArrays = descList.map(arr => new Float32Array(arr));
+          labeledDescriptors.push(new faceapi.LabeledFaceDescriptors(st.id, floatArrays));
+        }
+      });
+      if (labeledDescriptors.length === 0) return null;
+      return new faceapi.FaceMatcher(labeledDescriptors, 0.46);
+    }
+
+    function openAttendanceMode() {
+      presentSet.clear();
+      cachedFaceIdMatcher = buildStrictFaceMatcher();
+      document.getElementById('canvasWrapper').classList.add('hidden');
+      document.getElementById('scanStatus').classList.add('hidden');
+      showSection('viewAttendance');
+      switchAttendanceScanMode('faceid');
+      renderAttendanceChecklist();
+    }
+
+    function switchAttendanceScanMode(mode) {
+      const isFaceId = mode === 'faceid';
+      document.getElementById('panelScanFaceId').classList.toggle('hidden', !isFaceId);
+      document.getElementById('panelScanPhoto').classList.toggle('hidden', isFaceId);
+
+      document.getElementById('tabScanFaceId').className = isFaceId
+        ? 'py-2.5 px-2 rounded-xl bg-indigo-600 text-white shadow-sm flex items-center justify-center gap-1.5'
+        : 'py-2.5 px-2 rounded-xl text-slate-700 flex items-center justify-center gap-1.5';
+      document.getElementById('tabScanPhoto').className = !isFaceId
+        ? 'py-2.5 px-2 rounded-xl bg-indigo-600 text-white shadow-sm flex items-center justify-center gap-1.5'
+        : 'py-2.5 px-2 rounded-xl text-slate-700 flex items-center justify-center gap-1.5';
+
+      if (!isFaceId) {
+        stopFaceIdScanner();
+      }
+    }
+
+    async function startFaceIdScanner() {
+      if (!modelsLoaded) return alert('AI đang tải, vui lòng đợi thêm giây lát!');
+      cachedFaceIdMatcher = buildStrictFaceMatcher();
+      if (!cachedFaceIdMatcher) {
+        return alert('Lớp chưa có thành viên nào đăng ký ảnh mẫu khuôn mặt!');
+      }
+
+      stopFaceIdScanner();
+      const video = document.getElementById('faceIdVideo');
+      const pill = document.getElementById('faceIdStatusPill');
+      const ring = document.getElementById('faceIdRing');
+
+      try {
+        faceIdStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: faceIdFacingMode, width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false
+        });
+        video.srcObject = faceIdStream;
+        await video.play();
+
+        document.getElementById('btnStartFaceId').classList.add('hidden');
+        document.getElementById('btnStopFaceId').classList.remove('hidden');
+        document.getElementById('btnFlipCamera').classList.remove('hidden');
+
+        pill.textContent = '🔍 Đưa từng khuôn mặt vào khung hình...';
+        pill.className = 'absolute bottom-3 left-3 right-3 bg-indigo-950/85 text-indigo-100 text-center py-2 px-3 rounded-xl text-xs font-bold border border-indigo-400/40';
+        ring.className = 'pointer-events-none w-52 h-64 rounded-[44%] border-4 border-dashed border-indigo-400 relative overflow-hidden transition-colors duration-200';
+
+        faceIdTimer = setInterval(runFaceIdFrameLoop, 650);
+      } catch (err) {
+        alert('Không mở được Camera trực tiếp: ' + err.message + '\nHãy kiểm tra quyền truy cập Camera trong trình duyệt!');
+      }
+    }
+
+    function stopFaceIdScanner() {
+      if (faceIdTimer) {
+        clearInterval(faceIdTimer);
+        faceIdTimer = null;
+      }
+      faceIdBusy = false;
+      if (faceIdStream) {
+        faceIdStream.getTracks().forEach(t => t.stop());
+        faceIdStream = null;
+      }
+      const video = document.getElementById('faceIdVideo');
+      if (video) video.srcObject = null;
+
+      const overlay = document.getElementById('faceIdOverlay');
+      if (overlay) {
+        const ctx = overlay.getContext('2d');
+        ctx.clearRect(0, 0, overlay.width, overlay.height);
+      }
+
+      const btnStart = document.getElementById('btnStartFaceId');
+      const btnStop = document.getElementById('btnStopFaceId');
+      const btnFlip = document.getElementById('btnFlipCamera');
+      const pill = document.getElementById('faceIdStatusPill');
+      if (btnStart) btnStart.classList.remove('hidden');
+      if (btnStop) btnStop.classList.add('hidden');
+      if (btnFlip) btnFlip.classList.add('hidden');
+      if (pill) {
+        pill.textContent = 'Camera đang tắt • Bấm "Bật Camera Face ID" để quét';
+        pill.className = 'absolute bottom-3 left-3 right-3 bg-black/75 text-white text-center py-2 px-3 rounded-xl text-xs font-bold border border-white/10';
+      }
+    }
+
+    async function flipFaceIdCamera() {
+      faceIdFacingMode = faceIdFacingMode === 'user' ? 'environment' : 'user';
+      if (faceIdStream) {
+        await startFaceIdScanner();
+      }
+    }
+
+    async function runFaceIdFrameLoop() {
+      if (faceIdBusy || !faceIdStream || !cachedFaceIdMatcher) return;
+      const video = document.getElementById('faceIdVideo');
+      if (!video || video.readyState < 2 || video.videoWidth === 0) return;
+
+      faceIdBusy = true;
+      try {
+        const overlay = document.getElementById('faceIdOverlay');
+        const displaySize = { width: video.videoWidth, height: video.videoHeight };
+        faceapi.matchDimensions(overlay, displaySize);
+
+        const options = new faceapi.SsdMobilenetv1Options({ minConfidence: 0.5, maxResults: 5 });
+        const detections = await faceapi.detectAllFaces(video, options).withFaceLandmarks().withFaceDescriptors();
+        const resized = faceapi.resizeResults(detections, displaySize);
+
+        const ctx = overlay.getContext('2d');
+        ctx.clearRect(0, 0, overlay.width, overlay.height);
+
+        const pill = document.getElementById('faceIdStatusPill');
+        const ring = document.getElementById('faceIdRing');
+
+        if (resized.length === 0) {
+          pill.textContent = '🔍 Đưa khuôn mặt vào khung hình...';
+          pill.className = 'absolute bottom-3 left-3 right-3 bg-black/75 text-slate-200 text-center py-2 px-3 rounded-xl text-xs font-bold border border-white/10';
+          ring.className = 'pointer-events-none w-52 h-64 rounded-[44%] border-4 border-dashed border-indigo-400/80 relative overflow-hidden';
+          return;
+        }
+
+        let matchedStudent = null;
+        let matchedConfidence = 0;
+
+        resized.forEach(d => {
+          const match = cachedFaceIdMatcher.findBestMatch(d.descriptor);
+          const box = d.detection.box;
+          let label = 'Người lạ';
+          let color = '#f43f5e';
+
+          if (match.label !== 'unknown' && match.distance <= 0.46) {
+            const st = students.find(s => s.id === match.label);
+            if (st) {
+              matchedStudent = st;
+              matchedConfidence = Math.max(0, Math.min(100, Math.round((1 - match.distance) * 100)));
+              label = `${formatStudentBadgeText(st)} (${matchedConfidence}%)`;
+              color = '#10b981';
+            }
+          }
+
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 3;
+          ctx.strokeRect(box.x, box.y, box.width, box.height);
+          ctx.fillStyle = color;
+          ctx.font = 'bold 16px sans-serif';
+          ctx.fillText(label, box.x, Math.max(18, box.y - 6));
+        });
+
+        if (matchedStudent) {
+          const isNewlyMarked = !presentSet.has(matchedStudent.id);
+          if (isNewlyMarked) {
+            presentSet.add(matchedStudent.id);
+            playFaceIdBeep();
+            renderAttendanceChecklist();
+          }
+          ring.className = 'pointer-events-none w-52 h-64 rounded-[44%] border-4 border-solid border-emerald-400 shadow-[0_0_25px_rgba(16,185,129,0.6)] relative overflow-hidden';
+          pill.textContent = `✅ ĐÃ ĐIỂM DANH: ${formatStudentBadgeText(matchedStudent)} (${matchedConfidence}%)`;
+          pill.className = 'absolute bottom-3 left-3 right-3 bg-emerald-600 text-white text-center py-2 px-3 rounded-xl text-xs font-extrabold shadow-lg';
+        } else {
+          ring.className = 'pointer-events-none w-52 h-64 rounded-[44%] border-4 border-solid border-rose-500 relative overflow-hidden';
+          pill.textContent = '⚠️ Người lạ / Không có trong danh sách lớp';
+          pill.className = 'absolute bottom-3 left-3 right-3 bg-rose-600 text-white text-center py-2 px-3 rounded-xl text-xs font-bold';
+        }
+      } catch (e) {
+        console.warn(e);
+      } finally {
+        faceIdBusy = false;
+      }
+    }
+
+    function renderAttendanceChecklist() {
+      const listEl = document.getElementById('attendanceChecklist');
+      document.getElementById('presentSummary').textContent = `${presentSet.size}/${students.length} có mặt`;
+      listEl.innerHTML = students.map(st => {
+        const isPresent = presentSet.has(st.id);
+        const displayLabel = formatStudentBadgeText(st);
+        return `
+          <div onclick="toggleManualAttendance('${st.id}')" class="py-3 flex items-center justify-between gap-2 cursor-pointer active:bg-slate-50">
+            <span class="font-medium text-sm ${isPresent ? 'text-slate-800' : 'text-slate-400'}">${displayLabel}</span>
+            <span class="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full ${isPresent ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-600'}">
+              ${isPresent ? '✓ Có mặt' : '✕ Vắng'}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleManualAttendance(studentId) {
+      if (presentSet.has(studentId)) presentSet.delete(studentId);
+      else presentSet.add(studentId);
+      renderAttendanceChecklist();
+    }
+
+    function createEnhancedScanCanvas(img) {
+      const offCanvas = document.createElement('canvas');
+      const minTargetWidth = 1600;
+      const scale = img.width < minTargetWidth ? Math.min(2.0, minTargetWidth / img.width) : 1;
+      offCanvas.width = Math.round(img.width * scale);
+      offCanvas.height = Math.round(img.height * scale);
+      const ctx = offCanvas.getContext('2d');
+      ctx.filter = 'contrast(1.1) brightness(1.03)';
+      ctx.drawImage(img, 0, 0, offCanvas.width, offCanvas.height);
+      return offCanvas;
+    }
+
+    async function processAttendancePhoto(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (!modelsLoaded) return alert('AI chưa tải xong, vui lòng đợi thêm giây lát!');
+
+      const statusEl = document.getElementById('scanStatus');
+      statusEl.classList.remove('hidden');
+      statusEl.textContent = '⏳ AI đang quét và đối chiếu chính xác từng khuôn mặt...';
+
+      try {
+        const faceMatcher = buildStrictFaceMatcher();
+        if (!faceMatcher) {
+          statusEl.textContent = '⚠ Chưa có thành viên nào đăng ký khuôn mặt mẫu!';
+          return;
+        }
+
+        const STRICT_THRESHOLD = 0.46;
+        const img = await faceapi.bufferToImage(file);
+        const enhancedSource = createEnhancedScanCanvas(img);
+
+        const canvas = document.getElementById('resultCanvas');
+        const displaySize = { width: img.width, height: img.height };
+        faceapi.matchDimensions(canvas, displaySize);
+
+        const detectOptions = new faceapi.SsdMobilenetv1Options({ minConfidence: 0.45, maxResults: 100 });
+        const detections = await faceapi.detectAllFaces(enhancedSource, detectOptions).withFaceLandmarks().withFaceDescriptors();
+        const resizedDetections = faceapi.resizeResults(detections, displaySize);
+
+        const bestMatchPerStudent = new Map();
+        const rawMatches = resizedDetections.map((d, idx) => {
+          const match = faceMatcher.findBestMatch(d.descriptor);
+          if (match.label !== 'unknown' && match.distance <= STRICT_THRESHOLD) {
+            const prev = bestMatchPerStudent.get(match.label);
+            if (!prev || match.distance < prev.distance) {
+              bestMatchPerStudent.set(match.label, { idx, distance: match.distance });
+            }
+          }
+          return match;
+        });
+
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+
+        let matchedCount = 0;
+        let unknownCount = 0;
+
+        resizedDetections.forEach((d, idx) => {
+          const match = rawMatches[idx];
+          const box = d.detection.box;
+          let label = 'Người lạ / Chưa rõ';
+          let color = '#f43f5e';
+
+          const isAcceptedWinner =
+            match.label !== 'unknown' &&
+            match.distance <= STRICT_THRESHOLD &&
+            bestMatchPerStudent.get(match.label)?.idx === idx;
+
+          if (isAcceptedWinner) {
+            const student = students.find(s => s.id === match.label);
+            if (student) {
+              presentSet.add(student.id);
+              const confidencePct = Math.max(0, Math.min(100, Math.round((1 - match.distance) * 100)));
+              label = `${formatStudentBadgeText(student)} (${confidencePct}%)`;
+              color = '#10b981';
+              matchedCount++;
+            }
+          } else {
+            unknownCount++;
+          }
+
+          ctx.strokeStyle = color;
+          ctx.lineWidth = Math.max(3, Math.round(img.width / 250));
+          ctx.strokeRect(box.x, box.y, box.width, box.height);
+
+          ctx.fillStyle = color;
+          const fontSize = Math.max(15, Math.round(img.width / 48));
+          ctx.font = `bold ${fontSize}px sans-serif`;
+          ctx.fillText(label, box.x, Math.max(fontSize, box.y - 8));
+        });
+
+        document.getElementById('canvasWrapper').classList.remove('hidden');
+        statusEl.textContent = `✅ Nhận diện chuẩn ${matchedCount} thành viên lớp${unknownCount > 0 ? ` • Bỏ qua ${unknownCount} khuôn mặt người lạ` : ''}!`;
+        renderAttendanceChecklist();
+      } catch (err) {
+        statusEl.textContent = '❌ Lỗi quét ảnh: ' + err.message;
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    async function saveAttendance() {
+      if (students.length === 0) return alert('Danh sách đang trống!');
+      stopFaceIdScanner();
+      const today = new Date().toISOString().split('T')[0];
+      const records = students.map(st => ({
+        class_id: currentClass.id,
+        student_id: st.id,
+        user_id: currentClass.user_id,
+        date: today,
+        status: presentSet.has(st.id) ? 'present' : 'absent'
+      }));
+
+      await db.from('attendance').delete().eq('class_id', currentClass.id).eq('date', today);
+      const { error } = await db.from('attendance').insert(records);
+      if (error) return alert('Lỗi lưu điểm danh: ' + error.message);
+      alert(`✅ Đã lưu điểm danh ngày ${today} (${presentSet.size}/${students.length} có mặt)!`);
+      openClass(currentClass);
+    }
+
+    // =========================================================
+    // LỊCH SỬ, XEM TRƯỚC BẢNG EXCEL & XUẤT FILE (3 MỤC)
+    // =========================================================
+    function openHistoryMode() {
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('historyDateInput').value = today;
+      document.getElementById('exportMonthInput').value = today.slice(0, 7);
+
+      const cType = currentClass.class_type || 'gvcn';
+      const noteEl = document.getElementById('excelExportNote');
+      const monthRow = document.getElementById('monthPickerRow');
+
+      if (cType === 'uni') {
+        monthRow.classList.add('hidden');
+        noteEl.textContent = 'Xuất toàn bộ các buổi học phần theo cột B1 (ngày), B2 (ngày), B3 (ngày)... kèm Mã SV và Lớp hành chính.';
+      } else if (cType === 'clb') {
+        monthRow.classList.remove('hidden');
+        noteEl.textContent = 'Xuất bảng điểm danh CLB theo từng buổi B1 (ngày), B2 (ngày), B3 (ngày)... gồm Họ tên, Lớp, Ngày sinh.';
+      } else {
+        monthRow.classList.remove('hidden');
+        noteEl.textContent = 'Xuất sổ điểm danh GVCN theo tháng, tiêu đề cột tự động ghi rõ Thứ mấy & Ngày (VD: Thứ 2 (02/12)).';
+      }
+
+      showSection('viewHistory');
+      loadHistory();
+    }
+
+    async function loadHistory() {
+      const dateVal = document.getElementById('historyDateInput').value;
+      const listEl = document.getElementById('historyList');
+      listEl.innerHTML = `<p class="text-center text-slate-400 text-sm py-4">Đang tải dữ liệu...</p>`;
+
+      const { data, error } = await db.from('attendance').select('*').eq('class_id', currentClass.id).eq('date', dateVal);
+      if (error) {
+        listEl.innerHTML = `<p class="text-rose-500 text-sm">${error.message}</p>`;
+        return;
+      }
+      if (!data || data.length === 0) {
+        listEl.innerHTML = `<p class="text-center text-slate-400 text-sm py-4">Không có dữ liệu điểm danh ngày ${dateVal}.</p>`;
+        return;
+      }
+
+      const mapStatus = new Map(data.map(r => [r.student_id, r.status]));
+      listEl.innerHTML = students.map(st => {
+        const status = mapStatus.get(st.id);
+        const isPresent = status === 'present';
+        return `
+          <div class="py-2.5 border-b border-slate-100 last:border-0 flex justify-between items-center gap-2">
+            <span class="text-sm font-medium text-slate-800">${formatStudentBadgeText(st)}</span>
+            <span class="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full ${isPresent ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-600'}">
+              ${isPresent ? '✓ Có mặt' : '✕ Vắng'}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function getVietnameseDayHeader(year, month, day) {
+      const dateObj = new Date(year, month - 1, day);
+      const dayNames = ['CN', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+      const thu = dayNames[dateObj.getDay()];
+      return `${thu} (${day}/${month})`;
+    }
+
+    async function prepareExcelExport(isPreview) {
+      if (students.length === 0) return alert('Danh sách lớp đang trống!');
+      const cType = currentClass.class_type || 'gvcn';
+
+      if (cType === 'uni') {
+        await buildUniversityExcel(isPreview);
+      } else if (cType === 'clb') {
+        await buildClubExcel(isPreview);
+      } else {
+        await buildGvcnMonthlyExcel(isPreview);
+      }
+    }
+
+    async function buildGvcnMonthlyExcel(isPreview) {
+      const monthVal = document.getElementById('exportMonthInput').value;
+      if (!monthVal) return alert('Vui lòng chọn tháng cần xuất!');
+
+      const [yearStr, monthStr] = monthVal.split('-');
+      const year = parseInt(yearStr, 10);
+      const month = parseInt(monthStr, 10);
+      const daysInMonth = new Date(year, month, 0).getDate();
+
+      const startDate = `${monthVal}-01`;
+      const endDate = `${monthVal}-${String(daysInMonth).padStart(2, '0')}`;
+
+      const { data, error } = await db
+        .from('attendance')
+        .select('*')
+        .eq('class_id', currentClass.id)
+        .gte('date', startDate)
+        .lte('date', endDate);
+
+      if (error) return alert('Lỗi tải dữ liệu tháng: ' + error.message);
+
+      const statusMap = new Map();
+      (data || []).forEach(rec => {
+        const dayNum = parseInt(rec.date.split('-')[2], 10);
+        statusMap.set(`${rec.student_id}_${dayNum}`, rec.status);
+      });
+
+      const headers = ['STT', 'Tên Học sinh', 'Lớp', 'Ngày sinh', 'Tên bố/mẹ', 'SĐT'];
+      for (let d = 1; d <= daysInMonth; d++) {
+        headers.push(getVietnameseDayHeader(year, month, d));
+      }
+      headers.push('Có mặt', 'Vắng', 'Ghi chú');
+
+      const aoaData = [headers];
+
+      students.forEach((st, idx) => {
+        const row = [idx + 1, st.name || '', currentClass.name || '', st.dob || '', st.parent_name || '', st.phone || ''];
+        let presentTotal = 0;
+        let absentTotal = 0;
+
+        for (let d = 1; d <= daysInMonth; d++) {
+          const stt = statusMap.get(`${st.id}_${d}`);
+          if (stt === 'present') {
+            row.push('✓');
+            presentTotal++;
+          } else if (stt === 'absent') {
+            row.push('V');
+            absentTotal++;
+          } else {
+            row.push('');
+          }
+        }
+
+        row.push(presentTotal, absentTotal, st.note || '');
+        aoaData.push(row);
+      });
+
+      const worksheet = XLSX.utils.aoa_to_sheet(aoaData);
+      const cols = [{ wch: 5 }, { wch: 25 }, { wch: 11 }, { wch: 14 }, { wch: 22 }, { wch: 14 }];
+      for (let d = 1; d <= daysInMonth; d++) cols.push({ wch: 13 });
+      cols.push({ wch: 9 }, { wch: 8 }, { wch: 24 });
+      worksheet['!cols'] = cols;
+
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, `Thang_${monthStr}_${yearStr}`);
+
+      const safeClassName = currentClass.name.replace(/[^a-zA-Z0-9\u00C0-\u1EF9]/g, '_');
+      const fileName = `SoDiemDanh_${safeClassName}_Thang_${monthStr}_${yearStr}.xlsx`;
+
+      if (isPreview) {
+        openExcelOutputPreview(workbook, aoaData, fileName, `Sổ Điểm Danh GVCN - ${currentClass.name} (Tháng ${monthStr}/${yearStr})`);
+      } else {
+        XLSX.writeFile(workbook, fileName);
+      }
+    }
+
+    async function buildClubExcel(isPreview) {
+      const monthVal = document.getElementById('exportMonthInput').value;
+      let query = db.from('attendance').select('*').eq('class_id', currentClass.id).order('date', { ascending: true });
+
+      if (monthVal) {
+        const [yearStr, monthStr] = monthVal.split('-');
+        const daysInMonth = new Date(parseInt(yearStr, 10), parseInt(monthStr, 10), 0).getDate();
+        query = query.gte('date', `${monthVal}-01`).lte('date', `${monthVal}-${String(daysInMonth).padStart(2, '0')}`);
+      }
+
+      const { data, error } = await query;
+      if (error) return alert('Lỗi tải dữ liệu CLB: ' + error.message);
+
+      const uniqueDates = Array.from(new Set((data || []).map(r => r.date))).sort();
+      if (uniqueDates.length === 0) {
+        return alert('CLB này chưa có buổi điểm danh nào được lưu trong khoảng thời gian đã chọn!');
+      }
+
+      const statusMap = new Map();
+      (data || []).forEach(rec => {
+        statusMap.set(`${rec.student_id}_${rec.date}`, rec.status);
+      });
+
+      const headers = ['STT', 'Họ và tên', 'Lớp', 'Ngày sinh', 'Câu lạc bộ'];
+      uniqueDates.forEach((dateStr, i) => {
+        const [, m, d] = dateStr.split('-');
+        headers.push(`B${i + 1} (${parseInt(d, 10)}/${parseInt(m, 10)})`);
+      });
+      headers.push('Có mặt', 'Vắng', 'Ghi chú');
+
+      const aoaData = [headers];
+
+      students.forEach((st, idx) => {
+        const row = [
+          idx + 1,
+          st.name || '',
+          st.sub_class || '',
+          st.dob || '',
+          currentClass.name || ''
+        ];
+
+        let presentTotal = 0;
+        let absentTotal = 0;
+
+        uniqueDates.forEach(dateStr => {
+          const stt = statusMap.get(`${st.id}_${dateStr}`);
+          if (stt === 'present') {
+            row.push('✓');
+            presentTotal++;
+          } else if (stt === 'absent') {
+            row.push('V');
+            absentTotal++;
+          } else {
+            row.push('');
+          }
+        });
+
+        row.push(presentTotal, absentTotal, st.note || '');
+        aoaData.push(row);
+      });
+
+      const worksheet = XLSX.utils.aoa_to_sheet(aoaData);
+      const cols = [{ wch: 5 }, { wch: 25 }, { wch: 11 }, { wch: 14 }, { wch: 18 }];
+      uniqueDates.forEach(() => cols.push({ wch: 12 }));
+      cols.push({ wch: 9 }, { wch: 8 }, { wch: 22 });
+      worksheet['!cols'] = cols;
+
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'DiemDanh_CLB');
+
+      const safeClassName = currentClass.name.replace(/[^a-zA-Z0-9\u00C0-\u1EF9]/g, '_');
+      const fileName = `DiemDanh_${safeClassName}${monthVal ? '_Thang_' + monthVal.replace('-', '_') : ''}.xlsx`;
+
+      if (isPreview) {
+        openExcelOutputPreview(workbook, aoaData, fileName, `Bảng Điểm Danh CLB - ${currentClass.name}`);
+      } else {
+        XLSX.writeFile(workbook, fileName);
+      }
+    }
+
+    async function buildUniversityExcel(isPreview) {
+      const { data, error } = await db
+        .from('attendance')
+        .select('*')
+        .eq('class_id', currentClass.id)
+        .order('date', { ascending: true });
+
+      if (error) return alert('Lỗi tải dữ liệu buổi học: ' + error.message);
+
+      const uniqueDates = Array.from(new Set((data || []).map(r => r.date))).sort();
+      if (uniqueDates.length === 0) {
+        return alert('Học phần này chưa có buổi điểm danh nào được lưu!');
+      }
+
+      const statusMap = new Map();
+      (data || []).forEach(rec => {
+        statusMap.set(`${rec.student_id}_${rec.date}`, rec.status);
+      });
+
+      const headers = ['STT', 'Mã sinh viên', 'Họ và tên sinh viên', 'Lớp', 'Học phần', 'SĐT'];
+      uniqueDates.forEach((dateStr, i) => {
+        const [, m, d] = dateStr.split('-');
+        headers.push(`B${i + 1} (${parseInt(d, 10)}/${parseInt(m, 10)})`);
+      });
+      headers.push('Có mặt', 'Vắng', 'Ghi chú');
+
+      const aoaData = [headers];
+
+      students.forEach((st, idx) => {
+        const row = [
+          idx + 1,
+          st.student_code || '',
+          st.name || '',
+          st.sub_class || '',
+          currentClass.name || '',
+          st.phone || ''
+        ];
+
+        let presentTotal = 0;
+        let absentTotal = 0;
+
+        uniqueDates.forEach(dateStr => {
+          const stt = statusMap.get(`${st.id}_${dateStr}`);
+          if (stt === 'present') {
+            row.push('✓');
+            presentTotal++;
+          } else if (stt === 'absent') {
+            row.push('V');
+            absentTotal++;
+          } else {
+            row.push('');
+          }
+        });
+
+        row.push(presentTotal, absentTotal, st.note || '');
+        aoaData.push(row);
+      });
+
+      const worksheet = XLSX.utils.aoa_to_sheet(aoaData);
+      const cols = [{ wch: 5 }, { wch: 15 }, { wch: 25 }, { wch: 11 }, { wch: 20 }, { wch: 14 }];
+      uniqueDates.forEach(() => cols.push({ wch: 12 }));
+      cols.push({ wch: 9 }, { wch: 8 }, { wch: 24 });
+      worksheet['!cols'] = cols;
+
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'DiemDanh_HocPhan');
+
+      const safeClassName = currentClass.name.replace(/[^a-zA-Z0-9\u00C0-\u1EF9]/g, '_');
+      const fileName = `DiemDanh_${safeClassName}.xlsx`;
+
+      if (isPreview) {
+        openExcelOutputPreview(workbook, aoaData, fileName, `Bảng Điểm Danh Học Phần - ${currentClass.name}`);
+      } else {
+        XLSX.writeFile(workbook, fileName);
+      }
+    }
+
+    function openExcelOutputPreview(workbook, aoaData, fileName, titleText) {
+      pendingWorkbook = workbook;
+      pendingFileName = fileName;
+
+      document.getElementById('previewExcelTitle').textContent = titleText;
+      document.getElementById('previewExcelFileName').textContent = `Tên tệp: ${fileName} (${aoaData.length - 1} dòng dữ liệu)`;
+
+      const wrap = document.getElementById('previewExcelTableWrap');
+      if (!aoaData || aoaData.length === 0) {
+        wrap.innerHTML = `<p class="p-4 text-xs text-slate-500">Không có dữ liệu hiển thị.</p>`;
+      } else {
+        const headerCells = aoaData[0].map((h, colIdx) => `
+          <th class="px-2.5 py-2 text-left text-[11px] font-bold bg-emerald-50 text-emerald-900 border-b border-r border-slate-200 whitespace-nowrap ${colIdx === 1 ? 'sticky left-0 z-10 bg-emerald-100' : ''}">
+            ${h}
+          </th>
+        `).join('');
+
+        const bodyRows = aoaData.slice(1).map((row, rIdx) => {
+          const cellsHtml = row.map((val, colIdx) => {
+            let cellStyle = 'text-slate-700';
+            if (val === '✓') cellStyle = 'text-emerald-600 font-bold text-center bg-emerald-50/40';
+            else if (val === 'V') cellStyle = 'text-rose-600 font-bold text-center bg-rose-50/40';
+            else if (typeof val === 'number') cellStyle = 'text-center font-semibold text-slate-800';
+
+            const stickyName = colIdx === 1 ? 'sticky left-0 z-10 bg-white font-semibold text-slate-900' : '';
+            return `
+              <td class="px-2.5 py-1.5 text-xs border-b border-r border-slate-100 whitespace-nowrap ${cellStyle} ${stickyName}">
+                ${val ?? ''}
+              </td>
+            `;
+          }).join('');
+          return `<tr class="${rIdx % 2 === 1 ? 'bg-slate-50/50' : 'bg-white'}">${cellsHtml}</tr>`;
+        }).join('');
+
+        wrap.innerHTML = `
+          <table class="min-w-full border-collapse">
+            <thead><tr>${headerCells}</tr></thead>
+            <tbody>${bodyRows}</tbody>
+          </table>
+        `;
+      }
+
+      document.getElementById('excelOutputPreviewModal').classList.remove('hidden');
+    }
+
+    function closeExcelOutputPreview() {
+      document.getElementById('excelOutputPreviewModal').classList.add('hidden');
+    }
+
+    function downloadPreparedWorkbook() {
+      if (!pendingWorkbook || !pendingFileName) return;
+      XLSX.writeFile(pendingWorkbook, pendingFileName);
+      closeExcelOutputPreview();
+    }
+
+    setupExcelDragAndDrop();
+    initAI();
+    checkSession();
+  </script>
+</body>
+</html>
