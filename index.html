@@ -19,7 +19,7 @@
       0%, 100% { top: 8%; }
       50% { top: 90%; }
     }
-    .faceid-scanline { animation: scanlineMove 2.2s ease-in-out infinite; }
+    .faceid-scanline { animation: scanlineMove 2s ease-in-out infinite; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
@@ -210,7 +210,7 @@
 
       <div class="grid grid-cols-2 gap-2.5">
         <button onclick="openAttendanceMode()" class="col-span-2 bg-emerald-600 text-white font-bold py-3.5 px-4 rounded-2xl shadow-sm active:bg-emerald-700 flex items-center justify-center gap-2 text-base">
-          🤳 Điểm danh Khuôn mặt (Face ID / Ảnh)
+          📸 Bắt đầu Điểm danh tập thể bằng Ảnh
         </button>
         <button onclick="toggleBulkModal(true)" class="bg-white border border-indigo-200 text-indigo-700 font-bold py-2.5 px-3 rounded-xl text-xs active:bg-indigo-50">
           📂 Kéo thả Excel / Nhập DS
@@ -314,31 +314,68 @@
         </div>
       </div>
 
-      <!-- Modal quản lý nhiều ảnh mẫu -->
-      <div id="faceSamplesModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl w-full max-w-md p-5 space-y-3.5 shadow-xl">
+      <!-- MODAL QUÉT FACE ID & CHỌN ẢNH MẪU CHO TỪNG THÀNH VIÊN -->
+      <div id="faceSamplesModal" class="hidden fixed inset-0 bg-black/65 z-40 flex items-center justify-center p-3">
+        <div class="bg-white rounded-2xl w-full max-w-md p-4 space-y-3 shadow-2xl max-h-[92vh] overflow-y-auto">
           <div class="flex justify-between items-center border-b border-slate-100 pb-2">
             <div>
-              <h3 id="faceModalStudentName" class="font-bold text-slate-800 text-base">Ảnh mẫu nhận diện</h3>
-              <p id="faceModalCountText" class="text-xs text-emerald-700 font-semibold">Hiện có 0 ảnh mẫu</p>
+              <h3 id="faceModalStudentName" class="font-bold text-slate-800 text-base">Lấy ảnh mẫu khuôn mặt</h3>
+              <p id="faceModalCountText" class="text-xs text-emerald-700 font-semibold">Hiện có 0/5 mẫu khuôn mặt</p>
             </div>
-            <button onclick="closeFaceSamplesModal()" class="text-slate-400 text-lg font-bold">✕</button>
+            <button onclick="closeFaceSamplesModal()" class="p-1 text-slate-400 text-lg font-bold">✕</button>
           </div>
 
-          <p class="text-xs text-slate-500 leading-relaxed">
-            Bạn có thể chọn <strong>cùng lúc nhiều ảnh</strong> từ thư viện hoặc chụp thêm nhiều lần (góc chính diện, hơi nghiêng, đủ sáng...) để AI nhận diện chuẩn xác nhất và không nhầm với người lạ.
-          </p>
+          <!-- Khung Camera Quét Face ID 3 góc tự động -->
+          <div id="sampleFaceIdContainer" class="bg-slate-900 text-white p-3 rounded-2xl space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-emerald-400">🤳 Quét Face ID chuẩn (3 góc tự động)</span>
+              <button id="btnFlipSampleCam" onclick="flipSampleFaceIdCamera()" class="hidden bg-slate-800 border border-slate-600 text-white px-2 py-1 rounded-lg text-[11px] font-semibold">
+                🔄 Đổi cam
+              </button>
+            </div>
 
-          <button onclick="document.getElementById('faceRegisterInput').click()" class="w-full bg-indigo-600 text-white font-bold py-3 rounded-xl text-sm shadow-sm active:bg-indigo-700 flex items-center justify-center gap-2">
-            📸 Chụp hoặc Chọn thêm ảnh mẫu (tối đa 5 ảnh)
+            <!-- 3 bước tiến độ góc mặt -->
+            <div class="grid grid-cols-3 gap-1.5 text-center text-[10px] font-bold">
+              <div id="stepFaceAngle0" class="py-1.5 px-1 rounded-lg bg-slate-800 text-slate-400 border border-slate-700">1. Nhìn thẳng</div>
+              <div id="stepFaceAngle1" class="py-1.5 px-1 rounded-lg bg-slate-800 text-slate-400 border border-slate-700">2. Hơi nghiêng trái</div>
+              <div id="stepFaceAngle2" class="py-1.5 px-1 rounded-lg bg-slate-800 text-slate-400 border border-slate-700">3. Hơi nghiêng phải</div>
+            </div>
+
+            <!-- Khung hình Camera Face ID -->
+            <div id="sampleFaceIdViewport" class="hidden relative w-full aspect-[3/4] max-h-72 mx-auto bg-black rounded-2xl overflow-hidden border-2 border-slate-700 flex items-center justify-center">
+              <video id="sampleFaceIdVideo" autoplay muted playsinline class="w-full h-full object-cover"></video>
+              <div id="sampleFaceIdRing" class="pointer-events-none w-44 h-56 rounded-[44%] border-4 border-dashed border-indigo-400 relative overflow-hidden transition-colors">
+                <div class="faceid-scanline absolute left-0 right-0 h-0.5 bg-emerald-400 shadow-[0_0_10px_#34d399]"></div>
+              </div>
+              <div id="sampleFaceIdHint" class="absolute bottom-2.5 left-2.5 right-2.5 bg-black/80 text-white text-center py-1.5 px-2.5 rounded-xl text-xs font-bold">
+                Đưa khuôn mặt vào khung bầu dục...
+              </div>
+            </div>
+
+            <button id="btnStartSampleFaceId" onclick="startSampleFaceIdScan()" class="w-full bg-emerald-500 text-slate-950 font-extrabold py-2.5 rounded-xl text-xs shadow active:bg-emerald-400">
+              🤳 Mở Camera quét Face ID (Tự động bắt 3 góc)
+            </button>
+            <button id="btnStopSampleFaceId" onclick="stopSampleFaceIdScan()" class="hidden w-full bg-rose-600 text-white font-bold py-2.5 rounded-xl text-xs">
+              ⏹ Dừng Camera quét mẫu
+            </button>
+          </div>
+
+          <div class="relative flex py-0.5 items-center">
+            <div class="flex-grow border-t border-slate-200"></div>
+            <span class="flex-shrink mx-2 text-[11px] text-slate-400 font-medium">HOẶC CHỌN FILE ẢNH CÓ SẴN</span>
+            <div class="flex-grow border-t border-slate-200"></div>
+          </div>
+
+          <button onclick="document.getElementById('faceRegisterInput').click()" class="w-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold py-2.5 rounded-xl text-xs active:bg-indigo-100">
+            🖼️ Chọn từ thư viện ảnh (chọn được nhiều ảnh)
           </button>
 
-          <button id="btnClearFaceSamples" onclick="clearAllFaceSamples()" class="hidden w-full bg-rose-50 text-rose-600 font-semibold py-2.5 rounded-xl text-xs border border-rose-200 active:bg-rose-100">
-            🗑️ Xóa toàn bộ ảnh mẫu cũ để lấy lại từ đầu
+          <button id="btnClearFaceSamples" onclick="clearAllFaceSamples()" class="hidden w-full bg-rose-50 text-rose-600 font-semibold py-2 rounded-xl text-xs border border-rose-200 active:bg-rose-100">
+            🗑️ Xóa toàn bộ mẫu cũ để quét lại từ đầu
           </button>
 
           <button onclick="closeFaceSamplesModal()" class="w-full bg-slate-100 text-slate-700 font-semibold py-2.5 rounded-xl text-sm">
-            Đóng
+            Xong & Đóng
           </button>
         </div>
       </div>
@@ -352,7 +389,6 @@
           </button>
         </div>
 
-        <!-- Thanh công cụ nổi bật khi bật chế độ Chọn nhiều -->
         <div id="bulkDeleteToolbar" class="hidden bg-rose-50 border border-rose-200 p-3 rounded-2xl flex items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <button onclick="selectAllStudents(true)" class="text-xs font-bold bg-white border border-slate-300 text-slate-700 px-2.5 py-1.5 rounded-lg">
@@ -373,81 +409,29 @@
       <input type="file" id="faceRegisterInput" accept="image/*" multiple class="hidden" onchange="handleFaceRegister(event)" />
     </section>
 
-    <!-- MÀN HÌNH 3: ĐIỂM DANH KHUÔN MẶT (TRỰC TIẾP NHƯ FACE ID + CHỤP ẢNH LỚP) -->
+    <!-- MÀN HÌNH 3: ĐIỂM DANH TẬP THỂ BẰNG CHỤP ẢNH LỚP -->
     <section id="viewAttendance" class="hidden space-y-4">
-      <!-- Thanh chuyển đổi 2 chế độ quét -->
-      <div class="grid grid-cols-2 gap-1.5 bg-slate-200 p-1 rounded-2xl text-xs font-bold">
-        <button id="tabScanFaceId" onclick="switchAttendanceScanMode('faceid')" class="py-2.5 px-2 rounded-xl bg-indigo-600 text-white shadow-sm flex items-center justify-center gap-1.5">
-          🤳 Quét trực tiếp (Face ID)
-        </button>
-        <button id="tabScanPhoto" onclick="switchAttendanceScanMode('photo')" class="py-2.5 px-2 rounded-xl text-slate-700 flex items-center justify-center gap-1.5">
-          📷 Chụp / Chọn ảnh lớp
-        </button>
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 text-center space-y-3">
+        <p class="text-sm text-slate-600">Chụp ảnh tập thể cả lớp hoặc chọn ảnh từ thư viện (Chỉ tích đúng người khớp với ảnh mẫu Face ID, người lạ sẽ báo đỏ):</p>
+        <label class="block w-full bg-indigo-600 text-white font-bold py-3.5 px-4 rounded-2xl cursor-pointer active:bg-indigo-700 shadow-sm">
+          📷 Chụp / Chọn ảnh lớp học
+          <input type="file" id="attendancePhotoInput" accept="image/*" class="hidden" onchange="processAttendancePhoto(event)" />
+        </label>
+        <p class="text-xs text-slate-400">Mẹo: Lớp đông 40+ bạn nên chụp 2–3 góc gần nhau, hệ thống tự cộng dồn người có mặt.</p>
       </div>
 
-      <!-- CHẾ ĐỘ A: QUÉT CAMERA TRỰC TIẾP NHƯ FACE ID -->
-      <div id="panelScanFaceId" class="bg-slate-900 text-white p-4 rounded-2xl shadow-md space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <div>
-            <p class="text-sm font-bold text-emerald-400">🤳 Quét nhận diện trực tiếp</p>
-            <p class="text-[11px] text-slate-300">Đưa khuôn mặt vào khung tròn, hệ thống tự tích có mặt từng người</p>
-          </div>
-          <button id="btnFlipCamera" onclick="flipFaceIdCamera()" class="hidden shrink-0 bg-slate-800 border border-slate-600 text-white px-2.5 py-1.5 rounded-xl text-xs font-semibold active:bg-slate-700">
-            🔄 Đổi cam
-          </button>
-        </div>
-
-        <!-- Khung Camera trực tiếp kiểu Face ID -->
-        <div id="faceIdViewport" class="relative w-full aspect-[3/4] max-h-96 mx-auto bg-black rounded-2xl overflow-hidden border-2 border-slate-700 flex items-center justify-center">
-          <video id="faceIdVideo" autoplay muted playsinline class="w-full h-full object-cover"></video>
-          <canvas id="faceIdOverlay" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
-
-          <!-- Khung định vị Face ID ở giữa màn hình -->
-          <div id="faceIdRing" class="pointer-events-none w-52 h-64 rounded-[44%] border-4 border-dashed border-indigo-400/80 relative overflow-hidden transition-colors duration-200">
-            <div class="faceid-scanline absolute left-0 right-0 h-0.5 bg-emerald-400 shadow-[0_0_10px_#34d399]"></div>
-          </div>
-
-          <!-- Nhãn kết quả nổi bật ngay trên màn hình camera -->
-          <div id="faceIdStatusPill" class="absolute bottom-3 left-3 right-3 bg-black/75 backdrop-blur-sm text-white text-center py-2 px-3 rounded-xl text-xs font-bold border border-white/10">
-            Bấm "Bật Camera Face ID" bên dưới để bắt đầu quét
-          </div>
-        </div>
-
-        <div class="flex gap-2">
-          <button id="btnStartFaceId" onclick="startFaceIdScanner()" class="flex-1 bg-emerald-500 text-slate-950 font-extrabold py-3 rounded-xl text-sm shadow active:bg-emerald-400">
-            ▶ Bật Camera Face ID
-          </button>
-          <button id="btnStopFaceId" onclick="stopFaceIdScanner()" class="hidden flex-1 bg-rose-600 text-white font-bold py-3 rounded-xl text-sm active:bg-rose-700">
-            ⏹ Tạm dừng Camera
-          </button>
-        </div>
+      <div id="canvasWrapper" class="hidden relative bg-black rounded-2xl overflow-hidden shadow">
+        <canvas id="resultCanvas" class="w-full h-auto block"></canvas>
       </div>
 
-      <!-- CHẾ ĐỘ B: CHỤP ẢNH CẢ LỚP / CHỌN ẢNH TỪ THƯ VIỆN -->
-      <div id="panelScanPhoto" class="hidden space-y-3">
-        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 text-center space-y-3">
-          <p class="text-sm text-slate-600">Chụp ảnh cả lớp hoặc chọn ảnh từ thư viện (Người lạ sẽ báo đỏ và không tích nhầm):</p>
-          <label class="block w-full bg-indigo-600 text-white font-bold py-3.5 px-4 rounded-2xl cursor-pointer active:bg-indigo-700 shadow-sm">
-            📷 Chụp / Chọn ảnh lớp học
-            <input type="file" id="attendancePhotoInput" accept="image/*" class="hidden" onchange="processAttendancePhoto(event)" />
-          </label>
-          <p class="text-xs text-slate-400">Mẹo: Lớp đông 40+ bạn nên chụp 2–3 góc gần nhau, hệ thống tự cộng dồn người có mặt.</p>
-        </div>
+      <div id="scanStatus" class="hidden text-center text-sm font-medium text-indigo-600 py-2"></div>
 
-        <div id="canvasWrapper" class="hidden relative bg-black rounded-2xl overflow-hidden shadow">
-          <canvas id="resultCanvas" class="w-full h-auto block"></canvas>
-        </div>
-
-        <div id="scanStatus" class="hidden text-center text-sm font-medium text-indigo-600 py-2"></div>
-      </div>
-
-      <!-- Bảng kết quả điểm danh trực tiếp dùng chung cho cả 2 chế độ -->
       <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
         <div class="flex justify-between items-center border-b border-slate-100 pb-2">
           <span class="font-bold text-slate-800">Kết quả điểm danh hôm nay</span>
           <span id="presentSummary" class="text-xs font-bold bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full">0/0 có mặt</span>
         </div>
-        <p class="text-xs text-slate-400">Chạm vào tên để bổ sung/đổi trạng thái thủ công nếu cần:</p>
+        <p class="text-xs text-slate-400">Chạm vào tên để bổ sung/đổi trạng thái thủ công nếu ảnh bị khuất mặt:</p>
         <div id="attendanceChecklist" class="divide-y divide-slate-100 max-h-80 overflow-y-auto"></div>
         <button onclick="saveAttendance()" class="w-full bg-emerald-600 text-white font-bold py-3.5 rounded-2xl shadow active:bg-emerald-700 text-base">
           ✅ Lưu điểm danh lên hệ thống
@@ -709,12 +693,13 @@
     let modelsLoaded = false;
     let realtimeSubscribed = false;
 
-    // Biến điều khiển Camera trực tiếp Face ID
-    let faceIdStream = null;
-    let faceIdTimer = null;
-    let faceIdBusy = false;
-    let faceIdFacingMode = 'user';
-    let cachedFaceIdMatcher = null;
+    // Biến điều khiển Camera Face ID khi lấy mẫu khuôn mặt
+    let sampleStream = null;
+    let sampleScanTimer = null;
+    let sampleScanBusy = false;
+    let sampleFacingMode = 'user';
+    let capturedSampleAngles = [false, false, false]; // [Thẳng, Trái, Phải]
+    let capturedSampleVectors = [];
 
     const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
 
@@ -872,9 +857,7 @@
     }
 
     function showSection(sectionId) {
-      if (sectionId !== 'viewAttendance') {
-        stopFaceIdScanner();
-      }
+      stopSampleFaceIdScan();
       ['viewAuth', 'viewPendingApproval', 'viewAdminPanel', 'viewClasses', 'viewStudents', 'viewAttendance', 'viewHistory', 'viewEvaluation', 'viewEmulation'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
@@ -982,7 +965,7 @@
     }
 
     async function handleLogout() {
-      stopFaceIdScanner();
+      stopSampleFaceIdScan();
       await db.auth.signOut();
       currentUser = null;
       currentClass = null;
@@ -1150,7 +1133,7 @@
     }
 
     function goHome() {
-      stopFaceIdScanner();
+      stopSampleFaceIdScan();
       if (!document.getElementById('viewAttendance').classList.contains('hidden') ||
           !document.getElementById('viewHistory').classList.contains('hidden') ||
           !document.getElementById('viewEvaluation').classList.contains('hidden') ||
@@ -1748,7 +1731,7 @@
                 <p class="font-semibold text-slate-800 text-sm truncate">${st.name}</p>
                 ${subInfo ? `<p class="text-[11px] text-indigo-700 font-medium truncate">${subInfo}</p>` : ''}
                 <span class="text-[11px] ${faceCount > 0 ? 'text-emerald-600 font-medium' : 'text-amber-500'}">
-                  ${faceCount > 0 ? `✓ Đã có ${faceCount} ảnh mẫu` : '⚠ Chưa có ảnh mẫu'}
+                  ${faceCount > 0 ? `✓ Đã có ${faceCount} mẫu khuôn mặt` : '⚠ Chưa quét mẫu Face ID'}
                 </span>
               </div>
             </div>
@@ -1758,7 +1741,7 @@
                   ✏️
                 </button>
                 <button onclick="openFaceSamplesModal('${st.id}')" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold ${faceCount > 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-indigo-600 text-white'}">
-                  ${faceCount > 0 ? `+ Mẫu (${faceCount})` : '📸 Mẫu'}
+                  ${faceCount > 0 ? `🤳 Mẫu (${faceCount})` : '🤳 Face ID'}
                 </button>
                 <button onclick="deleteStudent('${st.id}', '${st.name.replace(/'/g, "\\'")}')" class="p-1.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold" title="Xóa">
                   ✕
@@ -1835,26 +1818,229 @@
       loadStudents();
     }
 
+    // =========================================================
+    // QUÉT FACE ID 3 GÓC TỰ ĐỘNG ĐỂ LẤY ẢNH MẪU SIÊU CHUẨN
+    // =========================================================
     function openFaceSamplesModal(studentId) {
       if (!modelsLoaded) return alert('AI đang tải, vui lòng đợi vài giây rồi thử lại!');
       const st = students.find(s => s.id === studentId);
       if (!st) return;
+      stopSampleFaceIdScan();
       registeringStudentId = studentId;
+      capturedSampleAngles = [false, false, false];
+      capturedSampleVectors = [];
+      updateSampleAngleUI();
+
       const existingList = parseStudentDescriptors(st.face_descriptor);
-      document.getElementById('faceModalStudentName').textContent = st.name;
-      document.getElementById('faceModalCountText').textContent = `Hiện đang lưu ${existingList.length}/5 ảnh mẫu khuôn mặt`;
+      document.getElementById('faceModalStudentName').textContent = `Mẫu Face ID: ${st.name}`;
+      document.getElementById('faceModalCountText').textContent = `Hiện đang lưu ${existingList.length}/5 mẫu khuôn mặt`;
       document.getElementById('btnClearFaceSamples').classList.toggle('hidden', existingList.length === 0);
       document.getElementById('faceSamplesModal').classList.remove('hidden');
     }
 
     function closeFaceSamplesModal() {
+      stopSampleFaceIdScan();
       registeringStudentId = null;
       document.getElementById('faceSamplesModal').classList.add('hidden');
     }
 
+    function updateSampleAngleUI() {
+      const labels = ['1. Nhìn thẳng', '2. Hơi nghiêng trái', '3. Hơi nghiêng phải'];
+      [0, 1, 2].forEach(idx => {
+        const el = document.getElementById('stepFaceAngle' + idx);
+        if (!el) return;
+        if (capturedSampleAngles[idx]) {
+          el.textContent = `✓ ${labels[idx]}`;
+          el.className = 'py-1.5 px-1 rounded-lg bg-emerald-600 text-white border border-emerald-400';
+        } else {
+          el.textContent = labels[idx];
+          el.className = 'py-1.5 px-1 rounded-lg bg-slate-800 text-slate-400 border border-slate-700';
+        }
+      });
+    }
+
+    async function startSampleFaceIdScan() {
+      if (!modelsLoaded) return alert('AI đang tải, vui lòng đợi thêm giây lát!');
+      stopSampleFaceIdScan();
+
+      capturedSampleAngles = [false, false, false];
+      capturedSampleVectors = [];
+      updateSampleAngleUI();
+
+      const video = document.getElementById('sampleFaceIdVideo');
+      const viewport = document.getElementById('sampleFaceIdViewport');
+      const hint = document.getElementById('sampleFaceIdHint');
+      const ring = document.getElementById('sampleFaceIdRing');
+
+      try {
+        sampleStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: sampleFacingMode, width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false
+        });
+        video.srcObject = sampleStream;
+        await video.play();
+
+        viewport.classList.remove('hidden');
+        document.getElementById('btnStartSampleFaceId').classList.add('hidden');
+        document.getElementById('btnStopSampleFaceId').classList.remove('hidden');
+        document.getElementById('btnFlipSampleCam').classList.remove('hidden');
+
+        hint.textContent = '1️⃣ Hãy nhìn thẳng vào khung bầu dục...';
+        ring.className = 'pointer-events-none w-44 h-56 rounded-[44%] border-4 border-dashed border-indigo-400 relative overflow-hidden transition-colors';
+
+        sampleScanTimer = setInterval(runSampleFaceIdLoop, 450);
+      } catch (err) {
+        alert('Không mở được Camera: ' + err.message + '\nVui lòng cấp quyền Camera cho trình duyệt!');
+      }
+    }
+
+    function stopSampleFaceIdScan() {
+      if (sampleScanTimer) {
+        clearInterval(sampleScanTimer);
+        sampleScanTimer = null;
+      }
+      sampleScanBusy = false;
+      if (sampleStream) {
+        sampleStream.getTracks().forEach(t => t.stop());
+        sampleStream = null;
+      }
+      const video = document.getElementById('sampleFaceIdVideo');
+      if (video) video.srcObject = null;
+
+      const viewport = document.getElementById('sampleFaceIdViewport');
+      const btnStart = document.getElementById('btnStartSampleFaceId');
+      const btnStop = document.getElementById('btnStopSampleFaceId');
+      const btnFlip = document.getElementById('btnFlipSampleCam');
+      if (viewport) viewport.classList.add('hidden');
+      if (btnStart) btnStart.classList.remove('hidden');
+      if (btnStop) btnStop.classList.add('hidden');
+      if (btnFlip) btnFlip.classList.add('hidden');
+    }
+
+    async function flipSampleFaceIdCamera() {
+      sampleFacingMode = sampleFacingMode === 'user' ? 'environment' : 'user';
+      if (sampleStream) {
+        await startSampleFaceIdScan();
+      }
+    }
+
+    // Ước lượng góc quay đầu trái/thẳng/phải dựa vào 68 điểm mốc khuôn mặt
+    function detectHeadYawAngle(landmarks) {
+      const nose = landmarks.getNose()[3]; // đầu mũi
+      const leftJaw = landmarks.getJawOutline()[1]; // mép má trái
+      const rightJaw = landmarks.getJawOutline()[15]; // mép má phải
+      const distLeft = Math.abs(nose.x - leftJaw.x);
+      const distRight = Math.abs(rightJaw.x - nose.x);
+      const ratio = distLeft / Math.max(1, distRight);
+
+      // ratio ~ 0.75 - 1.35 là nhìn thẳng; lệch hẳn sang 2 bên là nghiêng trái / phải
+      if (ratio >= 0.72 && ratio <= 1.38) return 'center';
+      if (ratio < 0.72) return 'sideA';
+      return 'sideB';
+    }
+
+    async function runSampleFaceIdLoop() {
+      if (sampleScanBusy || !sampleStream || !registeringStudentId) return;
+      const video = document.getElementById('sampleFaceIdVideo');
+      if (!video || video.readyState < 2 || video.videoWidth === 0) return;
+
+      sampleScanBusy = true;
+      try {
+        const options = new faceapi.SsdMobilenetv1Options({ minConfidence: 0.62 });
+        const detection = await faceapi.detectSingleFace(video, options).withFaceLandmarks().withFaceDescriptor();
+
+        const hint = document.getElementById('sampleFaceIdHint');
+        const ring = document.getElementById('sampleFaceIdRing');
+
+        if (!detection) {
+          hint.textContent = '⚠️ Giữ 1 khuôn mặt rõ nét & đủ sáng trong khung...';
+          ring.className = 'pointer-events-none w-44 h-56 rounded-[44%] border-4 border-dashed border-amber-400 relative overflow-hidden';
+          return;
+        }
+
+        const yaw = detectHeadYawAngle(detection.landmarks);
+        const vec = Array.from(detection.descriptor);
+
+        // Bước 1: Bắt góc nhìn thẳng
+        if (!capturedSampleAngles[0]) {
+          if (yaw === 'center') {
+            capturedSampleAngles[0] = true;
+            capturedSampleVectors.push(vec);
+            playFaceIdBeep();
+            updateSampleAngleUI();
+            ring.className = 'pointer-events-none w-44 h-56 rounded-[44%] border-4 border-solid border-emerald-400 relative overflow-hidden';
+            hint.textContent = '✅ Đã bắt góc thẳng! Tiếp theo hãy xoay nhẹ mặt sang trái...';
+          } else {
+            hint.textContent = '1️⃣ Hãy nhìn thẳng trực diện vào camera...';
+          }
+          return;
+        }
+
+        // Bước 2: Bắt góc nghiêng bên thứ nhất (trái hoặc phải)
+        if (!capturedSampleAngles[1]) {
+          if (yaw === 'sideA' || yaw === 'sideB') {
+            capturedSampleAngles[1] = yaw;
+            capturedSampleVectors.push(vec);
+            playFaceIdBeep();
+            updateSampleAngleUI();
+            hint.textContent = '✅ Tốt! Tiếp theo xoay nhẹ mặt sang phía đối diện...';
+          } else {
+            hint.textContent = '2️⃣ Xoay nhẹ đầu sang trái (khoảng 20 độ)...';
+          }
+          return;
+        }
+
+        // Bước 3: Bắt góc nghiêng bên còn lại
+        if (!capturedSampleAngles[2]) {
+          if ((yaw === 'sideA' || yaw === 'sideB') && yaw !== capturedSampleAngles[1]) {
+            capturedSampleAngles[2] = true;
+            capturedSampleVectors.push(vec);
+            playFaceIdBeep();
+            updateSampleAngleUI();
+            hint.textContent = '🎉 Hoàn tất quét Face ID! Đang lưu dữ liệu chuẩn...';
+            await finalizeSampleFaceIdSave();
+          } else {
+            hint.textContent = '3️⃣ Xoay nhẹ đầu sang bên còn lại...';
+          }
+        }
+      } catch (e) {
+        console.warn(e);
+      } finally {
+        sampleScanBusy = false;
+      }
+    }
+
+    async function finalizeSampleFaceIdSave() {
+      const targetId = registeringStudentId;
+      const st = students.find(s => s.id === targetId);
+      stopSampleFaceIdScan();
+      if (!st || capturedSampleVectors.length === 0) return;
+
+      const existing = parseStudentDescriptors(st.face_descriptor);
+      // Giữ tối đa 5 vector chuẩn nhất (ưu tiên 3 góc Face ID mới quét)
+      const merged = [...capturedSampleVectors, ...existing].slice(0, 5);
+
+      const { error } = await db
+        .from('students')
+        .update({ face_descriptor: merged })
+        .eq('id', targetId);
+
+      if (error) {
+        alert('Lỗi lưu mẫu Face ID: ' + error.message);
+        return;
+      }
+
+      alert(`✅ Đã quét & lưu xong bộ mẫu Face ID 3 góc cho "${st.name}"!`);
+      await loadStudents();
+      if (registeringStudentId) {
+        openFaceSamplesModal(registeringStudentId);
+      }
+    }
+
     async function clearAllFaceSamples() {
       if (!registeringStudentId) return;
-      if (!confirm('Xóa toàn bộ ảnh mẫu khuôn mặt của người này để chụp/chọn lại từ đầu?')) return;
+      if (!confirm('Xóa toàn bộ ảnh mẫu khuôn mặt của người này để quét lại từ đầu?')) return;
+      stopSampleFaceIdScan();
       const { error } = await db.from('students').update({ face_descriptor: [] }).eq('id', registeringStudentId);
       if (error) return alert('Lỗi xóa ảnh mẫu: ' + error.message);
       await loadStudents();
@@ -1872,7 +2058,7 @@
       let addedCount = 0;
 
       try {
-        const options = new faceapi.SsdMobilenetv1Options({ minConfidence: 0.45 });
+        const options = new faceapi.SsdMobilenetv1Options({ minConfidence: 0.55 });
         for (const file of files) {
           if (currentDescriptors.length >= 5) break;
           const img = await faceapi.bufferToImage(file);
@@ -1894,7 +2080,7 @@
           .eq('id', registeringStudentId);
 
         if (error) throw error;
-        alert(`✅ Đã thêm thành công ${addedCount} ảnh mẫu! (Tổng cộng: ${currentDescriptors.length}/5 ảnh mẫu)`);
+        alert(`✅ Đã thêm thành công ${addedCount} ảnh mẫu! (Tổng cộng: ${currentDescriptors.length}/5 mẫu)`);
         await loadStudents();
         if (registeringStudentId) {
           openFaceSamplesModal(registeringStudentId);
@@ -2270,196 +2456,14 @@
     }
 
     // =========================================================
-    // ĐIỂM DANH BẰNG KHUÔN MẶT (FACE ID TRỰC TIẾP + CHỤP ẢNH)
+    // ĐIỂM DANH TẬP THỂ BẰNG CHỤP ẢNH LỚP (SO KHỚP CHẶT CHẼ)
     // =========================================================
-    function buildStrictFaceMatcher() {
-      const labeledDescriptors = [];
-      students.forEach(st => {
-        const descList = parseStudentDescriptors(st.face_descriptor);
-        if (descList.length > 0) {
-          const floatArrays = descList.map(arr => new Float32Array(arr));
-          labeledDescriptors.push(new faceapi.LabeledFaceDescriptors(st.id, floatArrays));
-        }
-      });
-      if (labeledDescriptors.length === 0) return null;
-      return new faceapi.FaceMatcher(labeledDescriptors, 0.46);
-    }
-
     function openAttendanceMode() {
       presentSet.clear();
-      cachedFaceIdMatcher = buildStrictFaceMatcher();
       document.getElementById('canvasWrapper').classList.add('hidden');
       document.getElementById('scanStatus').classList.add('hidden');
       showSection('viewAttendance');
-      switchAttendanceScanMode('faceid');
       renderAttendanceChecklist();
-    }
-
-    function switchAttendanceScanMode(mode) {
-      const isFaceId = mode === 'faceid';
-      document.getElementById('panelScanFaceId').classList.toggle('hidden', !isFaceId);
-      document.getElementById('panelScanPhoto').classList.toggle('hidden', isFaceId);
-
-      document.getElementById('tabScanFaceId').className = isFaceId
-        ? 'py-2.5 px-2 rounded-xl bg-indigo-600 text-white shadow-sm flex items-center justify-center gap-1.5'
-        : 'py-2.5 px-2 rounded-xl text-slate-700 flex items-center justify-center gap-1.5';
-      document.getElementById('tabScanPhoto').className = !isFaceId
-        ? 'py-2.5 px-2 rounded-xl bg-indigo-600 text-white shadow-sm flex items-center justify-center gap-1.5'
-        : 'py-2.5 px-2 rounded-xl text-slate-700 flex items-center justify-center gap-1.5';
-
-      if (!isFaceId) {
-        stopFaceIdScanner();
-      }
-    }
-
-    async function startFaceIdScanner() {
-      if (!modelsLoaded) return alert('AI đang tải, vui lòng đợi thêm giây lát!');
-      cachedFaceIdMatcher = buildStrictFaceMatcher();
-      if (!cachedFaceIdMatcher) {
-        return alert('Lớp chưa có thành viên nào đăng ký ảnh mẫu khuôn mặt!');
-      }
-
-      stopFaceIdScanner();
-      const video = document.getElementById('faceIdVideo');
-      const pill = document.getElementById('faceIdStatusPill');
-      const ring = document.getElementById('faceIdRing');
-
-      try {
-        faceIdStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: faceIdFacingMode, width: { ideal: 640 }, height: { ideal: 480 } },
-          audio: false
-        });
-        video.srcObject = faceIdStream;
-        await video.play();
-
-        document.getElementById('btnStartFaceId').classList.add('hidden');
-        document.getElementById('btnStopFaceId').classList.remove('hidden');
-        document.getElementById('btnFlipCamera').classList.remove('hidden');
-
-        pill.textContent = '🔍 Đưa từng khuôn mặt vào khung hình...';
-        pill.className = 'absolute bottom-3 left-3 right-3 bg-indigo-950/85 text-indigo-100 text-center py-2 px-3 rounded-xl text-xs font-bold border border-indigo-400/40';
-        ring.className = 'pointer-events-none w-52 h-64 rounded-[44%] border-4 border-dashed border-indigo-400 relative overflow-hidden transition-colors duration-200';
-
-        faceIdTimer = setInterval(runFaceIdFrameLoop, 650);
-      } catch (err) {
-        alert('Không mở được Camera trực tiếp: ' + err.message + '\nHãy kiểm tra quyền truy cập Camera trong trình duyệt!');
-      }
-    }
-
-    function stopFaceIdScanner() {
-      if (faceIdTimer) {
-        clearInterval(faceIdTimer);
-        faceIdTimer = null;
-      }
-      faceIdBusy = false;
-      if (faceIdStream) {
-        faceIdStream.getTracks().forEach(t => t.stop());
-        faceIdStream = null;
-      }
-      const video = document.getElementById('faceIdVideo');
-      if (video) video.srcObject = null;
-
-      const overlay = document.getElementById('faceIdOverlay');
-      if (overlay) {
-        const ctx = overlay.getContext('2d');
-        ctx.clearRect(0, 0, overlay.width, overlay.height);
-      }
-
-      const btnStart = document.getElementById('btnStartFaceId');
-      const btnStop = document.getElementById('btnStopFaceId');
-      const btnFlip = document.getElementById('btnFlipCamera');
-      const pill = document.getElementById('faceIdStatusPill');
-      if (btnStart) btnStart.classList.remove('hidden');
-      if (btnStop) btnStop.classList.add('hidden');
-      if (btnFlip) btnFlip.classList.add('hidden');
-      if (pill) {
-        pill.textContent = 'Camera đang tắt • Bấm "Bật Camera Face ID" để quét';
-        pill.className = 'absolute bottom-3 left-3 right-3 bg-black/75 text-white text-center py-2 px-3 rounded-xl text-xs font-bold border border-white/10';
-      }
-    }
-
-    async function flipFaceIdCamera() {
-      faceIdFacingMode = faceIdFacingMode === 'user' ? 'environment' : 'user';
-      if (faceIdStream) {
-        await startFaceIdScanner();
-      }
-    }
-
-    async function runFaceIdFrameLoop() {
-      if (faceIdBusy || !faceIdStream || !cachedFaceIdMatcher) return;
-      const video = document.getElementById('faceIdVideo');
-      if (!video || video.readyState < 2 || video.videoWidth === 0) return;
-
-      faceIdBusy = true;
-      try {
-        const overlay = document.getElementById('faceIdOverlay');
-        const displaySize = { width: video.videoWidth, height: video.videoHeight };
-        faceapi.matchDimensions(overlay, displaySize);
-
-        const options = new faceapi.SsdMobilenetv1Options({ minConfidence: 0.5, maxResults: 5 });
-        const detections = await faceapi.detectAllFaces(video, options).withFaceLandmarks().withFaceDescriptors();
-        const resized = faceapi.resizeResults(detections, displaySize);
-
-        const ctx = overlay.getContext('2d');
-        ctx.clearRect(0, 0, overlay.width, overlay.height);
-
-        const pill = document.getElementById('faceIdStatusPill');
-        const ring = document.getElementById('faceIdRing');
-
-        if (resized.length === 0) {
-          pill.textContent = '🔍 Đưa khuôn mặt vào khung hình...';
-          pill.className = 'absolute bottom-3 left-3 right-3 bg-black/75 text-slate-200 text-center py-2 px-3 rounded-xl text-xs font-bold border border-white/10';
-          ring.className = 'pointer-events-none w-52 h-64 rounded-[44%] border-4 border-dashed border-indigo-400/80 relative overflow-hidden';
-          return;
-        }
-
-        let matchedStudent = null;
-        let matchedConfidence = 0;
-
-        resized.forEach(d => {
-          const match = cachedFaceIdMatcher.findBestMatch(d.descriptor);
-          const box = d.detection.box;
-          let label = 'Người lạ';
-          let color = '#f43f5e';
-
-          if (match.label !== 'unknown' && match.distance <= 0.46) {
-            const st = students.find(s => s.id === match.label);
-            if (st) {
-              matchedStudent = st;
-              matchedConfidence = Math.max(0, Math.min(100, Math.round((1 - match.distance) * 100)));
-              label = `${formatStudentBadgeText(st)} (${matchedConfidence}%)`;
-              color = '#10b981';
-            }
-          }
-
-          ctx.strokeStyle = color;
-          ctx.lineWidth = 3;
-          ctx.strokeRect(box.x, box.y, box.width, box.height);
-          ctx.fillStyle = color;
-          ctx.font = 'bold 16px sans-serif';
-          ctx.fillText(label, box.x, Math.max(18, box.y - 6));
-        });
-
-        if (matchedStudent) {
-          const isNewlyMarked = !presentSet.has(matchedStudent.id);
-          if (isNewlyMarked) {
-            presentSet.add(matchedStudent.id);
-            playFaceIdBeep();
-            renderAttendanceChecklist();
-          }
-          ring.className = 'pointer-events-none w-52 h-64 rounded-[44%] border-4 border-solid border-emerald-400 shadow-[0_0_25px_rgba(16,185,129,0.6)] relative overflow-hidden';
-          pill.textContent = `✅ ĐÃ ĐIỂM DANH: ${formatStudentBadgeText(matchedStudent)} (${matchedConfidence}%)`;
-          pill.className = 'absolute bottom-3 left-3 right-3 bg-emerald-600 text-white text-center py-2 px-3 rounded-xl text-xs font-extrabold shadow-lg';
-        } else {
-          ring.className = 'pointer-events-none w-52 h-64 rounded-[44%] border-4 border-solid border-rose-500 relative overflow-hidden';
-          pill.textContent = '⚠️ Người lạ / Không có trong danh sách lớp';
-          pill.className = 'absolute bottom-3 left-3 right-3 bg-rose-600 text-white text-center py-2 px-3 rounded-xl text-xs font-bold';
-        }
-      } catch (e) {
-        console.warn(e);
-      } finally {
-        faceIdBusy = false;
-      }
     }
 
     function renderAttendanceChecklist() {
@@ -2497,6 +2501,40 @@
       return offCanvas;
     }
 
+    // Thuật toán đối chiếu nghiêm ngặt: Tính khoảng cách tốt nhất và trung bình với bộ mẫu của từng học sinh
+    function findStrictVerifiedStudent(queryDescriptor, enrolledBank) {
+      const STRICT_BEST_LIMIT = 0.44; // Ngưỡng tối đa cho phép (người lạ thường >= 0.52 - 0.85)
+      const STRICT_AVG_LIMIT = 0.49;  // Ngưỡng trung bình với cả bộ mẫu Face ID của người đó
+      const MIN_MARGIN = 0.035;       // Phải rõ ràng hơn người đứng thứ 2 ít nhất 0.035
+
+      const scoredCandidates = [];
+
+      for (const item of enrolledBank) {
+        const distances = item.descriptors.map(vec => faceapi.euclideanDistance(queryDescriptor, vec));
+        distances.sort((a, b) => a - b);
+        const bestDist = distances[0];
+        const topTwoAvg = distances.length >= 2 ? (distances[0] + distances[1]) / 2 : distances[0];
+        scoredCandidates.push({ student: item.student, bestDist, topTwoAvg });
+      }
+
+      scoredCandidates.sort((a, b) => a.bestDist - b.bestDist);
+      const best = scoredCandidates[0];
+      if (!best) return null;
+
+      // Loại ngay nếu khoảng cách quá xa (người lạ)
+      if (best.bestDist > STRICT_BEST_LIMIT || best.topTwoAvg > STRICT_AVG_LIMIT) {
+        return null;
+      }
+
+      // Loại nếu độ giống bị nhập nhằng giữa 2 học sinh khác nhau
+      const runnerUp = scoredCandidates[1];
+      if (runnerUp && (runnerUp.bestDist - best.bestDist) < MIN_MARGIN) {
+        return null;
+      }
+
+      return best;
+    }
+
     async function processAttendancePhoto(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -2504,16 +2542,25 @@
 
       const statusEl = document.getElementById('scanStatus');
       statusEl.classList.remove('hidden');
-      statusEl.textContent = '⏳ AI đang quét và đối chiếu chính xác từng khuôn mặt...';
+      statusEl.textContent = '⏳ AI đang quét ảnh lớp & đối chiếu chặt chẽ với mẫu Face ID...';
 
       try {
-        const faceMatcher = buildStrictFaceMatcher();
-        if (!faceMatcher) {
-          statusEl.textContent = '⚠ Chưa có thành viên nào đăng ký khuôn mặt mẫu!';
+        const enrolledBank = [];
+        students.forEach(st => {
+          const descList = parseStudentDescriptors(st.face_descriptor);
+          if (descList.length > 0) {
+            enrolledBank.push({
+              student: st,
+              descriptors: descList.map(arr => new Float32Array(arr))
+            });
+          }
+        });
+
+        if (enrolledBank.length === 0) {
+          statusEl.textContent = '⚠ Chưa có thành viên nào đăng ký mẫu Face ID!';
           return;
         }
 
-        const STRICT_THRESHOLD = 0.46;
         const img = await faceapi.bufferToImage(file);
         const enhancedSource = createEnhancedScanCanvas(img);
 
@@ -2525,16 +2572,18 @@
         const detections = await faceapi.detectAllFaces(enhancedSource, detectOptions).withFaceLandmarks().withFaceDescriptors();
         const resizedDetections = faceapi.resizeResults(detections, displaySize);
 
-        const bestMatchPerStudent = new Map();
-        const rawMatches = resizedDetections.map((d, idx) => {
-          const match = faceMatcher.findBestMatch(d.descriptor);
-          if (match.label !== 'unknown' && match.distance <= STRICT_THRESHOLD) {
-            const prev = bestMatchPerStudent.get(match.label);
-            if (!prev || match.distance < prev.distance) {
-              bestMatchPerStudent.set(match.label, { idx, distance: match.distance });
+        // Chống gán trùng 1 học sinh cho 2 khuôn mặt trong cùng bức ảnh
+        const bestFaceForStudent = new Map();
+        const verifiedPerDetection = resizedDetections.map((d, idx) => {
+          const verified = findStrictVerifiedStudent(d.descriptor, enrolledBank);
+          if (verified) {
+            const stId = verified.student.id;
+            const prev = bestFaceForStudent.get(stId);
+            if (!prev || verified.bestDist < prev.bestDist) {
+              bestFaceForStudent.set(stId, { idx, bestDist: verified.bestDist });
             }
           }
-          return match;
+          return verified;
         });
 
         const ctx = canvas.getContext('2d');
@@ -2544,25 +2593,20 @@
         let unknownCount = 0;
 
         resizedDetections.forEach((d, idx) => {
-          const match = rawMatches[idx];
+          const verified = verifiedPerDetection[idx];
           const box = d.detection.box;
           let label = 'Người lạ / Chưa rõ';
           let color = '#f43f5e';
 
-          const isAcceptedWinner =
-            match.label !== 'unknown' &&
-            match.distance <= STRICT_THRESHOLD &&
-            bestMatchPerStudent.get(match.label)?.idx === idx;
+          const isAccepted = verified && bestFaceForStudent.get(verified.student.id)?.idx === idx;
 
-          if (isAcceptedWinner) {
-            const student = students.find(s => s.id === match.label);
-            if (student) {
-              presentSet.add(student.id);
-              const confidencePct = Math.max(0, Math.min(100, Math.round((1 - match.distance) * 100)));
-              label = `${formatStudentBadgeText(student)} (${confidencePct}%)`;
-              color = '#10b981';
-              matchedCount++;
-            }
+          if (isAccepted) {
+            const student = verified.student;
+            presentSet.add(student.id);
+            const confidencePct = Math.max(0, Math.min(100, Math.round((1 - verified.bestDist) * 100)));
+            label = `${formatStudentBadgeText(student)} (${confidencePct}%)`;
+            color = '#10b981';
+            matchedCount++;
           } else {
             unknownCount++;
           }
@@ -2578,7 +2622,7 @@
         });
 
         document.getElementById('canvasWrapper').classList.remove('hidden');
-        statusEl.textContent = `✅ Nhận diện chuẩn ${matchedCount} thành viên lớp${unknownCount > 0 ? ` • Bỏ qua ${unknownCount} khuôn mặt người lạ` : ''}!`;
+        statusEl.textContent = `✅ Nhận diện chuẩn ${matchedCount} thành viên lớp${unknownCount > 0 ? ` • Đã loại bỏ ${unknownCount} người lạ/chưa rõ` : ''}!`;
         renderAttendanceChecklist();
       } catch (err) {
         statusEl.textContent = '❌ Lỗi quét ảnh: ' + err.message;
@@ -2589,7 +2633,6 @@
 
     async function saveAttendance() {
       if (students.length === 0) return alert('Danh sách đang trống!');
-      stopFaceIdScanner();
       const today = new Date().toISOString().split('T')[0];
       const records = students.map(st => ({
         class_id: currentClass.id,
